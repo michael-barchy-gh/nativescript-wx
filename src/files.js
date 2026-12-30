@@ -23,8 +23,10 @@ const readText = (file) => readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
 
 /** Reads a style sheet, with the ones it imports. */
 export function readCss(name) {
-    const file = find(name, '.css');
-    return file ? readCssFile(file) : '';
+    const base = resolveFile(name) + '.css';
+    const desktop = resolveFile(name) + '.desktop.css';
+    const files = [base, desktop].filter(existsSync);
+    return files.map(readCssFile).join('\n');
 }
 
 function readCssFile(file) {
