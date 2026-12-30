@@ -15,7 +15,7 @@ function parseLength(length) {
     if ('string' !== typeof length) return length;
     const text = length.trim();
     const value = parseFloat(text);
-    if (Number.isNaN(value)) throw new Error(`Invalid length: ${length}`);
+    if (Number.isNaN(value) || /%./.test(text)) throw new Error(`Invalid length: ${length}`);
     if (text.endsWith('rem')) return value * rootFontSize;
     const unit = Object.keys(UNITS).find((name) => text.endsWith(name));
     return unit ? { value: value * UNITS[unit], unit } : value;

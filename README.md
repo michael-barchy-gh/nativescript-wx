@@ -67,7 +67,7 @@ The same units as on mobile, in XML, CSS and JS:
 | `100`, `100dip` | DIPs: the size follows the scale of the screen |
 | `100px`, `{ value: 100, unit: 'px' }` | Pixels of the screen: smaller than 100 DIPs if its scale is above 100% |
 | `2rem` | 32 DIPs, unless `Length.setRootFontSize()` changes the 16 DIPs of a `rem` |
-| `50%`, `{ value: 0.5, unit: '%' }` | A part of the room given by the layout: for a size or a margin, not for a padding |
+| `50%`, `{ value: 0.5, unit: '%' }` | A part of the room given by the layout: for a size, `minWidth`, `maxWidth` or a margin, not for a padding |
 
 `Length.toDevicePixels()` needs the window of the app: call it after `Application.run()`. A wrong length is an error in
 XML and JS. In CSS, it is ignored with a warning, like any wrong value.

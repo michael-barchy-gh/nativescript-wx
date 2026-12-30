@@ -336,15 +336,17 @@ export class View extends Observable {
         const [padTop, padRight, padBottom, padLeft] = this.insets;
         const ownWidth = this.#toLength(this.width, width);
         const ownHeight = this.#toLength(this.height, height);
+        const maxWidth = this.#toLength(this.maxWidth, width) ?? Infinity;
+        const maxHeight = this.#toLength(this.maxHeight, height) ?? Infinity;
         const horizontal = padLeft + padRight;
         const vertical = padTop + padBottom;
         const content = this.measureContent(
-            Math.max(0, (ownWidth ?? width - left - right) - horizontal),
-            Math.max(0, (ownHeight ?? height - top - bottom) - vertical),
+            Math.max(0, Math.min(ownWidth ?? width - left - right, maxWidth) - horizontal),
+            Math.max(0, Math.min(ownHeight ?? height - top - bottom, maxHeight) - vertical),
         );
         return {
-            width: Math.max(ownWidth ?? content.width + horizontal, this.toPixels(this.minWidth, width)) + left + right,
-            height: Math.max(ownHeight ?? content.height + vertical, this.toPixels(this.minHeight, height)) + top + bottom,
+            width: Math.max(Math.min(ownWidth ?? content.width + horizontal, maxWidth), this.toPixels(this.minWidth, width)) + left + right,
+            height: Math.max(Math.min(ownHeight ?? content.height + vertical, maxHeight), this.toPixels(this.minHeight, height)) + top + bottom,
         };
     }
 
@@ -354,13 +356,14 @@ export class View extends Observable {
         this.#available = { width, height };
         const [top, right, bottom, left] = this.#getSides('margin', width, height);
         const size = this.measure(width, height);
-        const align = (alignment, length, available, desired, before, after) => {
+        const align = (alignment, length, max, available, desired, before, after) => {
             const isStretched = 'stretch' === alignment && undefined === this.#toLength(length, available);
-            const outer = isStretched ? available : Math.min(desired, available);
+            const limit = (this.#toLength(max, available) ?? Infinity) + before + after;
+            const outer = Math.min(isStretched ? Math.max(limit, desired) : desired, available);
             return [before + (available - outer) * ALIGNMENTS[alignment], Math.max(0, outer - before - after)];
         };
-        const [dx, ownWidth] = align(this.horizontalAlignment, this.width, width, size.width, left, right);
-        const [dy, ownHeight] = align(this.verticalAlignment, this.height, height, size.height, top, bottom);
+        const [dx, ownWidth] = align(this.horizontalAlignment, this.width, this.maxWidth, width, size.width, left, right);
+        const [dy, ownHeight] = align(this.verticalAlignment, this.height, this.maxHeight, height, size.height, top, bottom);
         this.#shift = this.#getShift(ownWidth, ownHeight);
         const position = [Math.round(x + dx) + this.#shift.x, Math.round(y + dy) + this.#shift.y];
         const extent = [Math.round(ownWidth * this.scaleX), Math.round(ownHeight * this.scaleY)];
@@ -454,6 +457,8 @@ defineProperties(View, {
     height: length,
     minWidth: length,
     minHeight: length,
+    maxWidth: length,
+    maxHeight: length,
     margin: sides,
     padding: sides,
     ...side('margin'),

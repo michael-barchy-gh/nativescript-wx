@@ -260,3 +260,18 @@ test('Lengths have units', async (context) => {
     view.updateStyles();
     assert.deepEqual([warn.mock.callCount(), css.width, css.fontSize], [2, undefined, 32]);
 });
+
+test('maxWidth and maxHeight limit a view', async () => {
+    const view = await show(`<StackLayout>
+        <Label height="10" maxWidth="50%" /><Label height="10" width="300" maxWidth="100" horizontalAlignment="left" marginLeft="20" />
+        <Label height="10" width="300" maxWidth="40%" /><Label height="80" maxHeight="30" />
+        <Label id="long" maxWidth="100" textWrap="true" text="${'word '.repeat(30)}" />
+        <Label height="10" minWidth="120" maxWidth="50" /><Label height="10" maxWidth="900" />
+    </StackLayout>`);
+    const [half, left, fixed, low, long, both, wide] = view.children;
+    assert.deepEqual([size(half), position(half)[0]], [[200, 10], 100]);
+    assert.deepEqual([size(left)[0], position(left)[0]], [100, 20]);
+    assert.deepEqual([fixed, both, wide].map((label) => size(label)[0]), [160, 120, 400]);
+    assert.equal(size(low)[1], 30);
+    assert.ok(100 === size(long)[0] && 100 < size(long)[1]);
+});

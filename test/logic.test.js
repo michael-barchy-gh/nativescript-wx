@@ -93,6 +93,7 @@ test('Length reads and writes texts', () => {
     assert.deepEqual(lengths.map(PercentLength.convertToString), ['auto', '10', '-1.5', '20px', '32', '7%']);
     assert.deepEqual([Length.parse(12), Length.parse(undefined)], [12, undefined]);
     assert.throws(() => Length.parse('wide'), /Invalid length: wide/);
+    for (const text of ['%', '50%x', '']) assert.throws(() => PercentLength.parse(text), /Invalid length/);
     assert.throws(() => Length.toDevicePixels(10), /once the app runs/);
     Length.setRootFontSize(10);
     assert.deepEqual([Length.getRootFontSize(), Length.parse('2rem')], [10, 20]);
