@@ -4,7 +4,7 @@
         <Label class="note" text="A Placeholder contains a view made by the app: here, in native-view.desktop.ts for the desktop." />
         <Placeholder creatingView="onCreatingView" height="40" />
         <Label class="note" text="A page can also have parts for one platform:" />
-        <desktop><Label id="only" class="card" text="Only on the desktop" /></desktop>
+        <Label id="only" class="card" text="On a phone" desktop:text="Only on the desktop" />
         <android><Label class="card" text="Only on Android" /></android>
         <ios><Label class="card" text="Only on iOS" /></ios>
         <Label class="card" text="On a phone" desktop:text="On a desktop" />
