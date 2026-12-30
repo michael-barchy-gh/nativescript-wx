@@ -1,6 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { userFolder } from './files.js';
+import { File, knownFolders } from './file-system.js';
 import { ImageSource } from './ui/image.js';
 
 export const HttpResponseEncoding = { UTF8: 0, GBK: 1, 0: 'UTF8', 1: 'GBK' };
@@ -30,7 +29,7 @@ function readHeaders(headers) {
 function getDownloadPath(url) {
     const name = path.basename(new URL(url).pathname);
     if (!name) throw new Error(`${url} has no file name: give the path of the file`);
-    return path.join(userFolder, 'documents', name);
+    return path.join(knownFolders.documents().path, name);
 }
 
 function createContent(raw, requestURL) {
@@ -42,10 +41,9 @@ function createContent(raw, requestURL) {
         toJSON: (encoding) => JSON.parse(content.toString(encoding)),
         toImage: async () => new ImageSource(new Uint8Array(raw)),
         toFile(destination = getDownloadPath(requestURL)) {
-            const file = path.resolve(destination);
-            mkdirSync(path.dirname(file), { recursive: true });
-            writeFileSync(file, new Uint8Array(raw));
-            return { path: file, name: path.basename(file), extension: path.extname(file) };
+            const file = File.fromPath(destination);
+            file.writeSync(raw);
+            return file;
         },
     };
     return content;

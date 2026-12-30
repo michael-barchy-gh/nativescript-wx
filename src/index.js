@@ -3,6 +3,7 @@ export { Builder } from './builder.js';
 export { Color } from './color.js';
 export { Device, isAndroid, isDesktop, isIOS } from './device.js';
 export { action, alert, confirm, Dialogs, login, prompt } from './dialogs.js';
+export { File, FileSystemEntity, Folder, knownFolders, path } from './file-system.js';
 export * as Http from './http.js';
 export { HttpResponseEncoding } from './http.js';
 export { Observable, ObservableArray } from './observable.js';

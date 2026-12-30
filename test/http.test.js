@@ -80,7 +80,7 @@ test('A request without an answer is an error', async () => {
 
 test('Http.getFile() writes a file', async () => {
     const file = await Http.getFile(`${url}/globe.png`, path.join(folder, 'new', 'picture.png'));
-    assert.deepEqual([file.name, file.extension], ['picture.png', '.png']);
+    assert.deepEqual([file.name, file.extension], ['picture.png', 'png']);
     assert.ok(picture.equals(readFileSync(file.path)));
     await assert.rejects(Http.getFile(`${url}/`), /no file name/);
 });

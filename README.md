@@ -43,6 +43,7 @@ Node 22.17 or later is needed.
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
 - **Network**: `Http`, with `request`, `getString`, `getJSON`, `getBinary`, `getFile` and `getImage`, whose `ImageSource` can
   be the `src` of an `Image`, as well as a URL
+- **Files**: `knownFolders`, `Folder`, `File`, `path`
 - **Settings**: `ApplicationSettings`, kept between two runs
 - **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
@@ -63,12 +64,25 @@ the folder of the built app, as in `build/app-name/`: two apps with the same nam
 
 They are not encrypted: do not keep passwords there.
 
+## Files
+
+| Folder | Place |
+| --- | --- |
+| `knownFolders.documents()`, `externalDocuments()` | `.app-name/documents`, in the home folder of the user |
+| `knownFolders.temp()` | `.app-name/temp`, in the home folder of the user. Nothing empties it |
+| `knownFolders.currentApp()` | The folder of the built app |
+
+They are created when they are asked for. `knownFolders.ios` and `File.android` do not exist.
+
+- Paths have the separator of the platform, `\` on Windows: use `path.join()` and `path.separator`
+- `read()` gives a `Uint8Array`. The names of encodings are those of Node, such as `utf8` or `latin1`
+- A function such as `readTextSync()` throws its errors if it is not given an `onError`. On mobile, they are lost
+
 ## Http
 
 The requests are sent by the `fetch` of Node. As on mobile, an answer such as 404 is not an error: read its `statusCode`.
 
-`getFile(url)` writes in `.app-name/documents`, in the home folder of the user, unless it is given a path. It returns the
-`path`, `name` and `extension` of the file, not a `File`.
+`getFile(url)` writes in `knownFolders.documents()`, unless it is given a path.
 
 ## Limits
 

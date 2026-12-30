@@ -15,7 +15,7 @@ common plugins (typescript, node-resolve, alias, copy):
 
 - This is a plain library, added to the dependencies of an app. It is not a Rollup plugin, has no command and no build
   step: an alias replaces `@nativescript/core` with `nativescript-wx`
-- Only the UI of NativeScript, `ApplicationSettings` and `Http`, with the same names of classes, properties and events. No code of `@nativescript/core` is
+- Only the UI of NativeScript, `ApplicationSettings`, `Http` and `knownFolders`, with the same names of classes, properties and events. No code of `@nativescript/core` is
   copied or patched
 - As little code as possible: rely on wxWidgets, and leave out what an app rarely needs
 - A wrong call from JS throws an error. It must never crash the process or show a wxWidgets assertion
@@ -65,13 +65,14 @@ The same rules as wx-node:
 | `src/ui/property.js` | `defineProperties()` |
 | `src/ui/items.js` | The `items` of lists and pickers, and their changes |
 | `src/settings.js` | ApplicationSettings, in `~/.app-name/settings.json` |
+| `src/file-system.js` | File, Folder, knownFolders and path, for the app. `src/files.js` is for the library |
 | `src/http.js` | Http, with the `fetch` of Node |
 | `src/color.js` | Color, and mixing two colours |
 | `src/ui/gestures.js` | Mouse events to gestures |
 | `src/ui/animation.js`, `src/ui/keyframes.js` | `animate()` and Animation, CSS animations |
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
-| `test/logic.test.js`, `test/settings.test.js`, `test/http.test.js` | Tests without a window |
+| `test/logic.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js` | Tests without a window |
 | `test/ui.test.js`, `test/components.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 
