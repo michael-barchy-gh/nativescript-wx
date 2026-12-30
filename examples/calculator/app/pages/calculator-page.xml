@@ -1,0 +1,29 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Calculator" />
+    <GridLayout rows="auto, *, auto" columns="*" class="calculator">
+        <Label text="{{ display }}" row="0" col="0" class="display" tap="onCopy" />
+        <GridLayout id="buttons" row="1" col="0" rows="*, *, *, *, *" columns="*, *, *, *" class="buttons">
+            <Label text="⌫" row="0" col="0" class="button function backspace" tap="onTap" />
+            <Label text="AC" row="0" col="1" class="button function" tap="onTap" />
+            <Label text="%" row="0" col="2" class="button function" tap="onTap" />
+            <Label text="÷" row="0" col="3" class="button operator" tap="onTap" />
+            <Label text="7" row="1" col="0" class="button digit" tap="onTap" />
+            <Label text="8" row="1" col="1" class="button digit" tap="onTap" />
+            <Label text="9" row="1" col="2" class="button digit" tap="onTap" />
+            <Label text="×" row="1" col="3" class="button operator" tap="onTap" />
+            <Label text="4" row="2" col="0" class="button digit" tap="onTap" />
+            <Label text="5" row="2" col="1" class="button digit" tap="onTap" />
+            <Label text="6" row="2" col="2" class="button digit" tap="onTap" />
+            <Label text="-" row="2" col="3" class="button operator" tap="onTap" />
+            <Label text="1" row="3" col="0" class="button digit" tap="onTap" />
+            <Label text="2" row="3" col="1" class="button digit" tap="onTap" />
+            <Label text="3" row="3" col="2" class="button digit" tap="onTap" />
+            <Label text="+" row="3" col="3" class="button operator" tap="onTap" />
+            <Label text="±" row="4" col="0" class="button function" tap="onTap" />
+            <Label text="0" row="4" col="1" class="button digit" tap="onTap" />
+            <Label text="." row="4" col="2" class="button digit" tap="onTap" />
+            <Label text="=" row="4" col="3" class="button equals" tap="onTap" />
+        </GridLayout>
+        <Label text="{{ status }}" row="2" col="0" class="status" horizontalAlignment="center" opacity="{{ statusOpacity }}" />
+    </GridLayout>
+</Page>

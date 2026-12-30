@@ -1,0 +1,72 @@
+Frame {
+    --window-title: Calculator;
+    --window-width: 340;
+    --window-height: 520;
+    --window-buttons: close;
+    --window-resizable: false;
+}
+
+Page {
+    background-color: #1c1c1c;
+    color: white;
+}
+
+.calculator {
+    padding: 16;
+}
+
+.display {
+    font-size: 48;
+    font-weight: bold;
+    color: white;
+    text-align: right;
+    padding: 16;
+    border-radius: 12;
+    background-color: #1c1c1c;
+}
+
+.buttons {
+    margin-top: 16;
+}
+
+.button {
+    text-align: center;
+    font-size: 24;
+    font-weight: bold;
+    margin: 6;
+    border-radius: 1000;
+}
+
+.digit {
+    background-color: #333333;
+    color: white;
+}
+
+.function {
+    background-color: #a5a5a5;
+    color: black;
+}
+
+.backspace {
+    font-size: 30;
+}
+
+.status {
+    font-size: 20;
+    color: #1c1c1c;
+    text-align: center;
+    padding: 6;
+    border-radius: 1000;
+    background-color: #ffb347;
+    height: 24;
+}
+
+.operator {
+    background-color: #ff9f0a;
+    color: white;
+}
+
+.equals {
+    background-color: #ff9f0a;
+    color: white;
+}
