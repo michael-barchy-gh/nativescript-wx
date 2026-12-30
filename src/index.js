@@ -4,6 +4,7 @@ export { Color } from './color.js';
 export { Device, isAndroid, isDesktop, isIOS } from './device.js';
 export { action, alert, confirm, Dialogs, login, prompt } from './dialogs.js';
 export { Observable, ObservableArray } from './observable.js';
+export { ApplicationSettings } from './settings.js';
 export { Animation, CoreTypes } from './ui/animation.js';
 export { ActivityIndicator, Progress, Slider, Switch } from './ui/controls.js';
 export { FlexboxLayout } from './ui/flexbox.js';

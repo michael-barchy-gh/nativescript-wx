@@ -41,6 +41,7 @@ Node 22.17 or later is needed.
 - **Animations**: `view.animate()`, `Animation`, `CoreTypes.AnimationCurve`, and `@keyframes` with `animation` in CSS.
   They change `translate`, `scale`, `opacity`, `backgroundColor`, `width` and `height`, and also `color` in CSS
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
+- **Settings**: `ApplicationSettings`, kept between two runs
 - **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
 A component which is not in this list gives an error when its page is loaded.
@@ -52,6 +53,13 @@ A component which is not in this list gives an error when its page is loaded.
 - `Application.windowOptions` gives the `title`, `width` and `height` of the window, before `Application.run()`
 
 `Application.windowOptions`, `isDesktop` and the `desktop` property of a view, its wxWindow, do not exist on mobile.
+
+## Settings
+
+`ApplicationSettings` keeps its values in `.app-name/settings.json`, in the home folder of the user. `app-name` is the name of
+the folder of the built app, as in `build/app-name/`: two apps with the same name share their settings.
+
+They are not encrypted: do not keep passwords there.
 
 ## Limits
 
