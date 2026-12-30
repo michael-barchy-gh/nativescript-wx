@@ -117,11 +117,13 @@ export class TabView extends View {
 /** A segment: a wxToggleButton. */
 export class SegmentedBarItem extends View {
     createNative(parent) {
-        return new wx.wxToggleButton(parent, wx.wxID_ANY, '');
+        const button = new wx.wxToggleButton(parent, wx.wxID_ANY, '');
+        button.Bind(wx.wxEVT_TOGGLEBUTTON, () => this.parent.select(this));
+        return button;
     }
 
-    listenToTaps() {
-        this.desktop.Bind(wx.wxEVT_TOGGLEBUTTON, () => this.parent.select(this));
+    get hasNativeTap() {
+        return true;
     }
 
     showTitle() {

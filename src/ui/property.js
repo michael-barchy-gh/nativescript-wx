@@ -1,3 +1,5 @@
+import { Color } from '../color.js';
+
 /**
  * Adds properties to a class of views. The value is the one set on the view, else the one of the styles,
  * else the one of the parent if it is inherited.
@@ -13,7 +15,8 @@ export function defineProperties(Class, properties) {
                 if (undefined !== own) return own;
                 return (inherited ? this.parent?.[name] : undefined) ?? defaultValue;
             },
-            set(value) {
+            set(newValue) {
+                const value = newValue instanceof Color ? `${newValue}` : newValue;
                 const oldValue = this[name];
                 this.values[name] = 'string' === typeof value && parse ? parse(value) : value;
                 if (oldValue === this[name]) return;

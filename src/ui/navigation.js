@@ -16,8 +16,8 @@ export class ActionItem extends Button {
 
 /** Goes back, unless it has a `tap` listener. */
 export class NavigationButton extends ActionItem {
-    raiseTap() {
-        if (this.hasListeners(View.tapEvent)) super.raiseTap();
+    raiseTap(point) {
+        if (this.hasListeners(View.tapEvent)) super.raiseTap(point);
         else this.page.frame.goBack();
     }
 }

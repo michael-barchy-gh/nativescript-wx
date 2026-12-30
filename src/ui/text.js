@@ -34,7 +34,7 @@ export class Label extends TextBase {
 
     createNative(parent) {
         if (this.formattedText) return this.#createPanel(parent);
-        const style = (wx[ALIGNMENTS[this.textAlignment]] ?? 0);
+        const style = wx[ALIGNMENTS[this.textAlignment]] ?? 0;
         const label = new wx.wxStaticText(parent, wx.wxID_ANY, '', null, null, style);
         label.SetBackgroundColour(this.backdrop);
         return label;
@@ -51,10 +51,10 @@ export class Label extends TextBase {
             for (const { span, font, text, x, y, width, height } of this.#words) {
                 if (span.backgroundColor) {
                     gc.SetPen(null);
-                    gc.SetBrush(new wx.wxBrush(span.backgroundColor));
+                    gc.SetBrush(new wx.wxBrush(this.fade(span.backgroundColor)));
                     gc.DrawRectangle(x, y, width, height);
                 }
-                gc.SetFont(font, span.color ?? 'black');
+                gc.SetFont(font, this.fade(span.color ?? 'black'));
                 if (text) gc.DrawText(text, x, y);
             }
         });
@@ -62,18 +62,11 @@ export class Label extends TextBase {
     }
 
     /** Tells the span under the mouse, or else the view. */
-    listenToTaps() {
-        if (!this.formattedText) {
-            super.listenToTaps();
-            return;
-        }
-        this.desktop.Bind(wx.wxEVT_LEFT_UP, (event) => {
-            event.Skip();
-            const { x, y } = event.position;
-            const word = this.#words.find((item) => item.x <= x && item.x + item.width > x && item.y <= y && item.y + item.height > y);
-            if (word?.span.hasListeners(Span.linkTapEvent)) word.span.notify({ eventName: Span.linkTapEvent });
-            else this.raiseTap();
-        });
+    raiseTap(point) {
+        const { x, y } = point ? this.desktop.ScreenToClient(point) : { x: -1, y: -1 };
+        const word = this.#words.find((item) => item.x <= x && item.x + item.width > x && item.y <= y && item.y + item.height > y);
+        if (word?.span.hasListeners(Span.linkTapEvent)) word.span.notify({ eventName: Span.linkTapEvent });
+        else super.raiseTap(point);
     }
 
     placeContent(x, y, width) {
@@ -108,12 +101,17 @@ export class Label extends TextBase {
 
 export class Button extends TextBase {
     createNative(parent) {
-        return new wx.wxButton(parent, wx.wxID_ANY);
+        const button = new wx.wxButton(parent, wx.wxID_ANY);
+        button.Bind(wx.wxEVT_BUTTON, () => {
+            if (!this.ignoresNextTap) this.raiseTap();
+            this.ignoresNextTap = false;
+        });
+        return button;
     }
 
     /** wxEVT_BUTTON is sent for clicks and for the keyboard. */
-    listenToTaps() {
-        this.desktop.Bind(wx.wxEVT_BUTTON, () => this.raiseTap());
+    get hasNativeTap() {
+        return true;
     }
 
     get insets() {

@@ -64,10 +64,13 @@ The same rules as wx-node:
 | `src/ui/view.js` | View, the base of the components: tree, properties, styles, layout |
 | `src/ui/property.js` | `defineProperties()` |
 | `src/ui/items.js` | The `items` of lists and pickers, and their changes |
+| `src/color.js` | Color, and mixing two colours |
+| `src/ui/gestures.js` | Mouse events to gestures |
+| `src/ui/animation.js`, `src/ui/keyframes.js` | `animate()` and Animation, CSS animations |
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
 | `test/logic.test.js` | Tests without a window |
-| `test/ui.test.js`, `test/components.test.js` | Tests in a window |
+| `test/ui.test.js`, `test/components.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 
 ### Life of a view
@@ -108,6 +111,8 @@ The same rules as wx-node:
 | `HtmlView`, `WebView` | wxHtmlWindow, wxWebView | |
 | `Placeholder` | The wxWindow made by the app | |
 | `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
+| Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW` | `wxEVT_BUTTON` for the `tap` of a `Button` |
+| Animations | None | A timer changes the properties of the view |
 | Dialogs, `showModal` | wxDialog, `ShowModalAsync` | Node keeps running |
 
 ## Status
@@ -118,7 +123,7 @@ The same rules as wx-node:
 | Linux, macOS | Never tried |
 | iOS and Android builds of the example | Never tried |
 
-Not done: gradients, animations, transitions, gestures other than `tap`.
+Not done: gradients, transitions between pages, `rotate`, the `pinch` and `rotation` gestures.
 
 ### What to know about wxWidgets
 
@@ -128,5 +133,8 @@ Not done: gradients, animations, transitions, gestures other than `tap`.
 - There, `Raise()` changes the order in a way that looks reversed: do not use it on views, only on windows
 - A child window cannot be translucent: `View.backdrop` gives the colour behind a view
 - Creating wxWindows in a visible one is slow without `Freeze()`: see `View.withoutPainting()`
+- wx-node has no `CaptureMouse()`: a view no longer gets the mouse once it is outside. A press is therefore followed
+  through all the views, in screen coordinates, and ends when the mouse leaves the window
+- `SetBackgroundColour()` needs a colour: `View.nativeBackground` keeps the one of a native control, to give it back
 - `wxST_NO_AUTORESIZE` keeps an old best size after `SetLabel()`
 - `wxSplitterWindow` ignores its gravity the first time it is resized: `SplitView` computes the width of its last column

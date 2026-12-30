@@ -24,7 +24,7 @@ export class Container extends View {
         const { width, height } = panel.GetClientSize();
         const gc = wx.wxGraphicsContext.Create(dc);
         gc.SetBrush(new wx.wxBrush(this.backdrop));
-        gc.SetPen(border ? new wx.wxPen(this.borderColor, border) : null);
+        gc.SetPen(border ? new wx.wxPen(this.fade(this.borderColor), border) : null);
         const size = [Math.max(0, width - border), Math.max(0, height - border)];
         gc.DrawRoundedRectangle(border / 2, border / 2, ...size, Math.min(radius, height / 2));
     }

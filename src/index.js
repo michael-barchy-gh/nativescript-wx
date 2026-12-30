@@ -1,11 +1,14 @@
 export { Application } from './application.js';
 export { Builder } from './builder.js';
+export { Color } from './color.js';
 export { Device, isAndroid, isDesktop, isIOS } from './device.js';
 export { action, alert, confirm, Dialogs, login, prompt } from './dialogs.js';
 export { Observable, ObservableArray } from './observable.js';
+export { Animation, CoreTypes } from './ui/animation.js';
 export { ActivityIndicator, Progress, Slider, Switch } from './ui/controls.js';
 export { FlexboxLayout } from './ui/flexbox.js';
 export { FormattedString, Span } from './ui/formatted-text.js';
+export { GestureStateTypes, GestureTypes, SwipeDirection, TouchAction } from './ui/gestures.js';
 export { Image } from './ui/image.js';
 export { AbsoluteLayout, ContentView, DockLayout, GridLayout, LiquidGlass, LiquidGlassContainer, ScrollView, StackLayout, WrapLayout } from './ui/layouts.js';
 export { ListView } from './ui/list-view.js';

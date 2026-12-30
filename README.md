@@ -36,8 +36,12 @@ Node 22.17 or later is needed.
   `LiquidGlassContainer`, `ProxyViewContainer`, `RootLayout`, `ScrollView`, `SplitView`, `StackLayout`, `WrapLayout`
 - **Navigation**: `Frame`, `Page`, `ActionBar`, `ActionItem`, `NavigationButton`, `TabView`, `showModal`, `closeModal`
 - **Dialogs**: `alert`, `confirm`, `prompt`, `login`, `action`
+- **Gestures**: `tap`, `doubleTap`, `longPress`, `pan`, `swipe` and `touch`, with the mouse. In XML, or with
+  `view.on(GestureTypes.pan, ...)`
+- **Animations**: `view.animate()`, `Animation`, `CoreTypes.AnimationCurve`, and `@keyframes` with `animation` in CSS.
+  They change `translate`, `scale`, `opacity`, `backgroundColor`, `width` and `height`, and also `color` in CSS
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
-- **Others**: `Application`, `Builder`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
+- **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
 A component which is not in this list gives an error when its page is loaded.
 
@@ -55,7 +59,12 @@ A component which is not in this list gives an error when its page is loaded.
   works without the animations
 - `LiquidGlass` has no effect. In a `SplitView`, `splitBehavior` is ignored, and `displayMode` only knows `secondaryOnly`
 - Borders and radius are for layouts, not for native controls. `Label` has no padding
-- No gradients, animations or transitions. A view is hidden if its `opacity` is 0, else opaque
+- No gradients, and no transitions between pages
+- `rotate` has a value but shows nothing. `scale` changes the size of a view, not the one of its text. `opacity` mixes the
+  colours of a view with the one behind: it has no effect on images, nor on the native part of controls
+- A view has one CSS animation at a time
+- No `pinch` or `rotation`. A `pan` or a `swipe` ends when the mouse leaves the window. A tap waits for 300 ms if there is
+  also a `doubleTap`, except on a `Button`. `isUserInteractionEnabled` only stops gestures: use `isEnabled` for controls
 - A binding follows the properties of its context, not those of the objects inside it. There are no converters
 - `ListPicker` is a list, not a wheel. `TabView` has no icons, and loads all its tabs at once
 - The `FormattedString` of a `Label` must be there when its page is loaded. In a `Button`, its styles are ignored

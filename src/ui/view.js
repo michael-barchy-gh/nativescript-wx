@@ -1,8 +1,12 @@
 import wx from 'wx-node';
 import { Application } from '../application.js';
+import { getAlpha, mixColors } from '../color.js';
 import { getStyle } from '../css.js';
 import { Observable } from '../observable.js';
+import { Animation } from './animation.js';
 import { getFont } from './font.js';
+import { getEventNames, listenToPointer, sendGesture } from './gestures.js';
+import { playKeyframes } from './keyframes.js';
 import { defineProperties, toBoolean } from './property.js';
 
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'];
@@ -23,11 +27,17 @@ export class View extends Observable {
     parent = null;
     /** The wxWindow of the view. */
     desktop = null;
+    /** The first colour of the wxWindow, once it has another one. */
+    nativeBackground = null;
 
     #context;
     #measured = new Map();
     #pass = 0;
     #isLayoutRequested = false;
+    /** Position added by the translation and the scale, in pixels. */
+    #shift = { x: 0, y: 0 };
+    #stopKeyframes = null;
+    #keyframesKey = '';
 
     get style() {
         return this;
@@ -98,13 +108,15 @@ export class View extends Observable {
     attach(nativeParent) {
         this.updateStyles();
         this.desktop = this.createNative(nativeParent);
-        this.listenToTaps();
+        listenToPointer(this);
         this.applyFont();
         for (const [name, { apply, default: defaultValue }] of Object.entries(this.constructor.properties)) {
             if (!apply || applyFont === apply || 'className' === name || defaultValue === this[name]) continue;
             apply(this, this[name]);
         }
         for (const child of this.children) child.attach(this.getNativeParent(child));
+        if (1 > this.opacity) this.applyOpacity();
+        this.#updateKeyframes();
         this.notify({ eventName: 'loaded' });
     }
 
@@ -113,11 +125,12 @@ export class View extends Observable {
         return this.desktop;
     }
 
-    listenToTaps() {
-        this.desktop.Bind(wx.wxEVT_LEFT_UP, (event) => {
-            event.Skip();
-            this.raiseTap();
-        });
+    /** Also accepts `GestureTypes.tap`. */
+    on(names, ...args) {
+        super.on(getEventNames(names), ...args);
+    }
+    off(names, ...args) {
+        super.off(getEventNames(names), ...args);
     }
 
     /** Destroys the wxWindow of the view: later, as one of its event handlers may be running. */
@@ -132,6 +145,10 @@ export class View extends Observable {
 
     forgetNative() {
         this.notify({ eventName: 'unloaded' });
+        this.#stopKeyframes?.();
+        this.#stopKeyframes = null;
+        this.#keyframesKey = '';
+        this.nativeBackground = null;
         this.desktop = null;
         for (const child of this.children) child.forgetNative();
     }
@@ -153,28 +170,73 @@ export class View extends Observable {
         this.notifyPropertyChange(name, value, oldValue);
     }
 
-    updateStyles() {
+    get #rules() {
         const rules = [...Application.cssRules];
         for (let view = this; view; view = view.parent) rules.push(...view.cssRules);
+        return rules;
+    }
+
+    /** Starts the CSS animation of the view, if it is not the same as before. */
+    #updateKeyframes() {
+        const key = ANIMATION_PROPERTIES.map((name) => this[name]).join('|');
+        if (key === this.#keyframesKey) return;
+        this.#stopKeyframes?.();
+        this.#keyframesKey = key;
+        this.#stopKeyframes = playKeyframes(this, this.#rules);
+    }
+
+    updateStyles() {
         const old = this.styles;
         this.styles = {};
-        for (const [name, text] of Object.entries(getStyle(this, rules))) {
+        for (const [name, text] of Object.entries(getStyle(this, this.#rules))) {
             const property = this.constructor.properties[name];
             if (property) this.styles[name] = property.parse ? property.parse(text) : text;
         }
         if (!this.desktop) return;
         for (const name of new Set([...Object.keys(old), ...Object.keys(this.styles)])) this.applyProperty(name);
+        this.#updateKeyframes();
         for (const child of this.children) child.updateStyles();
     }
 
-    /** Calls the `tap` listeners of the first view having some, from this one up to the page. */
-    raiseTap() {
+    /**
+     * Calls the `tap` listeners of the first view having some, from this one up to the page.
+     * @param point position of the mouse on the screen, if any
+     */
+    raiseTap(point) {
         for (let view = this; view; view = view.parent) {
             if (view.onChildTap?.(this)) return;
             if (!view.hasListeners(View.tapEvent)) continue;
-            if (view.isEnabled) view.notify({ eventName: View.tapEvent });
+            sendGesture(view, View.tapEvent, point);
             return;
         }
+    }
+
+    /** Animates `translate`, `scale`, `opacity`, `backgroundColor`, `width` or `height`. */
+    animate(definition) {
+        return this.createAnimation(definition).play();
+    }
+    createAnimation(definition) {
+        return new Animation([{ ...definition, target: this }]);
+    }
+
+    /** The colour of something in the view, mixed with the ones behind: a wxWindow cannot be translucent. */
+    fade(color) {
+        const alpha = getAlpha(color);
+        let shown = 1 > alpha ? mixColors(this.parent?.plainBackdrop ?? 'white', color, alpha) : color;
+        for (let view = this; view; view = view.parent) {
+            if (1 > view.opacity) shown = mixColors(view.parent?.plainBackdrop ?? 'white', shown, view.opacity);
+        }
+        return shown;
+    }
+
+    /** The colour behind the content, if all the views were opaque. */
+    get plainBackdrop() {
+        return this.backgroundColor ?? this.parent?.plainBackdrop ?? 'white';
+    }
+
+    /** False if gestures are disabled on the view, or on one of those around it. */
+    get isInteractive() {
+        return this.isEnabled && this.isUserInteractionEnabled && (this.parent?.isInteractive ?? true);
     }
 
     focus() {
@@ -184,7 +246,7 @@ export class View extends Observable {
 
     /** The colour behind the content of the view: wxWidgets has no transparent window. */
     get backdrop() {
-        return this.backgroundColor ?? this.parent?.backdrop ?? 'white';
+        return this.backgroundColor ? this.fade(this.backgroundColor) : (this.parent?.backdrop ?? 'white');
     }
 
     toPixels(value) {
@@ -283,12 +345,31 @@ export class View extends Observable {
         };
         const [dx, ownWidth] = align(this.horizontalAlignment, this.width, width, size.width, left, right);
         const [dy, ownHeight] = align(this.verticalAlignment, this.height, height, size.height, top, bottom);
-        const position = [Math.round(x + dx), Math.round(y + dy)];
-        const extent = [Math.round(ownWidth), Math.round(ownHeight)];
+        this.#shift = this.#getShift(ownWidth, ownHeight);
+        const position = [Math.round(x + dx) + this.#shift.x, Math.round(y + dy) + this.#shift.y];
+        const extent = [Math.round(ownWidth * this.scaleX), Math.round(ownHeight * this.scaleY)];
         this.desktop.SetPosition(position);
         this.desktop.SetSize(extent);
         this.bounds = { x: position[0], y: position[1], width: extent[0], height: extent[1] };
-        this.#placeInside(ownWidth, ownHeight);
+        this.#placeInside(ownWidth * this.scaleX, ownHeight * this.scaleY);
+        this.actualSize = { width: ownWidth, height: ownHeight };
+    }
+
+    /** The view is scaled around its centre. */
+    #getShift(width, height) {
+        return {
+            x: Math.round(this.toPixels(this.translateX) + (width * (1 - this.scaleX)) / 2),
+            y: Math.round(this.toPixels(this.translateY) + (height * (1 - this.scaleY)) / 2),
+        };
+    }
+
+    /** Applies a new translation without a layout, from the current position: a list or a ScrollView may have moved the view. */
+    translate() {
+        if (!this.actualSize) return;
+        const { x, y } = this.desktop.GetPosition();
+        const shift = this.#getShift(this.actualSize.width, this.actualSize.height);
+        this.desktop.SetPosition([x + shift.x - this.#shift.x, y + shift.y - this.#shift.y]);
+        this.#shift = shift;
     }
 
     /** Places the content of a view whose wxWindow already has its size, given by the one of its parent. */
@@ -317,6 +398,17 @@ export class View extends Observable {
 
     placeContent() {}
 }
+
+const ANIMATION_PROPERTIES = [
+    'animation',
+    'animationName',
+    'animationDuration',
+    'animationTimingFunction',
+    'animationDelay',
+    'animationIterationCount',
+    'animationDirection',
+    'animationFillMode',
+];
 
 const applyFont = (view) => view.applyFont();
 const applyVisibility = (view) => view.desktop.Show('visible' === view.visibility && 0 < view.opacity);
@@ -353,7 +445,14 @@ defineProperties(View, {
     horizontalAlignment: { default: 'stretch', affectsLayout: true },
     verticalAlignment: { default: 'stretch', affectsLayout: true },
     visibility: { default: 'visible', affectsLayout: true, apply: applyVisibility },
-    opacity: { default: 1, parse: Number, apply: applyVisibility },
+    opacity: { default: 1, parse: Number, apply: (view) => view.applyOpacity() },
+    translateX: { default: 0, parse: parseFloat, apply: (view) => view.translate() },
+    translateY: { default: 0, parse: parseFloat, apply: (view) => view.translate() },
+    scaleX: { default: 1, parse: Number, affectsLayout: true },
+    scaleY: { default: 1, parse: Number, affectsLayout: true },
+    rotate: { default: 0, parse: parseFloat },
+    ...Object.fromEntries(ANIMATION_PROPERTIES.map((name) => [name, {}])),
+    isUserInteractionEnabled: { default: true, parse: toBoolean },
     isEnabled: { default: true, parse: toBoolean, apply: (view, value) => view.desktop.Enable(value) },
     color: { inherited: true, apply: (view, value) => view.applyColor(value) },
     backgroundColor: { apply: (view) => view.applyBackground() },
@@ -369,12 +468,27 @@ defineProperties(View, {
 
 Object.assign(View.prototype, {
     applyColor(value) {
-        this.desktop.SetForegroundColour(value);
+        this.desktop.SetForegroundColour(this.fade(value));
         this.desktop.Refresh();
     },
+    /** Without a colour, a native control takes back the one it had at first. */
     applyBackground() {
-        this.desktop.SetBackgroundColour(this.backgroundColor);
+        if (!this.backgroundColor && !this.nativeBackground) return;
+        this.nativeBackground ??= this.desktop.GetBackgroundColour();
+        this.desktop.SetBackgroundColour(this.backgroundColor ? this.backdrop : this.nativeBackground);
         this.desktop.Refresh();
+    },
+
+    applyOpacity() {
+        applyVisibility(this);
+        this.showColors();
+    },
+    showColors() {
+        if (this.desktop) {
+            this.applyBackground();
+            this.applyColor(this.color ?? 'black');
+        }
+        for (const child of this.children) child.showColors();
     },
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Builder, Label, Observable, ObservableArray } from '../src/index.js';
+import { Builder, Color, Label, Observable, ObservableArray } from '../src/index.js';
 import { getStyle, parseCss } from '../src/css.js';
 
 test('Observable notifies its changes', () => {
@@ -67,4 +67,21 @@ test('CSS follows the specificity of the selectors', () => {
     const label = view.getViewById('title');
     assert.ok(label instanceof Label);
     assert.deepEqual(getStyle(label, rules), { color: 'red', fontSize: '20', textAlignment: 'center' });
+});
+
+test('Color reads texts and numbers', () => {
+    const read = ({ a, r, g, b }) => [a, r, g, b];
+    assert.deepEqual(read(new Color('#f80')), [255, 255, 136, 0]);
+    assert.deepEqual(read(new Color('#11223380')), [128, 17, 34, 51]);
+    assert.deepEqual(read(new Color('rgba(1, 2, 3, 0.5)')), [128, 1, 2, 3]);
+    assert.deepEqual(read(new Color(0xff102030)), [255, 16, 32, 48]);
+    assert.equal(new Color(128, 17, 34, 51).hex, '#11223380');
+});
+
+test('@keyframes are not rules', () => {
+    const rules = parseCss('@keyframes a { from, 50% { opacity: 0; } to { transform: scale(2) translateX(5); } } Label { color: red; }');
+    assert.equal(rules.length, 2);
+    assert.deepEqual(getStyle(new Label(), rules), { color: 'red' });
+    assert.deepEqual(rules[0].frames.map(({ offset }) => offset), [0, 0.5, 1]);
+    assert.deepEqual([rules[0].frames[2].values.scaleX, rules[0].frames[2].values.translateX], [2, 5]);
 });
