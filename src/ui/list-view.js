@@ -21,6 +21,7 @@ export class ListView extends View {
     source = new Items(() => this.refresh());
     #rows = new Map();
     #loadedCount = 0;
+    #isBinding = false;
 
     createNative(parent) {
         const list = new wx.wxRecycledList(parent, wx.wxID_ANY, null, null, {
@@ -69,11 +70,21 @@ export class ListView extends View {
     }
 
     #bindRow({ row, content }, index) {
-        bindItem(content, this.source.get(index));
-        this.notify({ eventName: ListView.itemLoadingEvent, index, view: content });
+        this.#isBinding = true;
+        try {
+            bindItem(content, this.source.get(index));
+            this.notify({ eventName: ListView.itemLoadingEvent, index, view: content });
+        } finally {
+            this.#isBinding = false;
+        }
         View.forgetSizes();
         this.#measureRow(row);
         row.fill();
+    }
+
+    /** A row is laid out as soon as it is bound: the rest of the window does not change. */
+    requestLayout() {
+        if (!this.#isBinding) super.requestLayout();
     }
 
     /** Tells the list the height of a row. Returns true if it has changed. */
