@@ -7,6 +7,7 @@ import { Animation } from './animation.js';
 import { getFont } from './font.js';
 import { getEventNames, listenToPointer, sendGesture } from './gestures.js';
 import { playKeyframes } from './keyframes.js';
+import { convertLength, FixedLength, Length, parseSides, PercentLength } from './length.js';
 import { defineProperties, toBoolean } from './property.js';
 
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'];
@@ -34,6 +35,8 @@ export class View extends Observable {
     #measured = new Map();
     #pass = 0;
     #isLayoutRequested = false;
+    /** Room given by the parent, in pixels. */
+    #available = { width: 0, height: 0 };
     /** Position added by the translation and the scale, in pixels. */
     #shift = { x: 0, y: 0 };
     #stopKeyframes = null;
@@ -190,7 +193,11 @@ export class View extends Observable {
         this.styles = {};
         for (const [name, text] of Object.entries(getStyle(this, this.#rules))) {
             const property = this.constructor.properties[name];
-            if (property) this.styles[name] = property.parse ? property.parse(text) : text;
+            try {
+                if (property) this.styles[name] = property.parse ? property.parse(text) : text;
+            } catch (error) {
+                console.warn(`CSS: ${name} of ${this.constructor.name}: ${error.message}`);
+            }
         }
         if (!this.desktop) return;
         for (const name of new Set([...Object.keys(old), ...Object.keys(this.styles)])) this.applyProperty(name);
@@ -249,23 +256,31 @@ export class View extends Observable {
         return this.backgroundColor ? this.fade(this.backgroundColor) : (this.parent?.backdrop ?? 'white');
     }
 
-    toPixels(value) {
+    /**
+     * Turns a length into pixels: 0 if it is automatic.
+     * @param available room for a percentage, in pixels
+     */
+    toPixels(length, available = 0) {
         pixelsPerDip ||= this.desktop.FromDIP(1000) / 1000;
-        return pixelsPerDip * (parseFloat(value) || 0);
+        return convertLength(PercentLength.parse(length), pixelsPerDip, 0, Infinity === available ? 0 : available);
+    }
+
+    /** Turns a length into DIPs. `name` tells the direction: a percentage is a part of the room given by the parent. */
+    toDips(length, name) {
+        const available = this.#available[/width|x$/i.test(name) ? 'width' : 'height'];
+        return this.toPixels(length, available) / this.toPixels(1);
     }
 
     /** A width or height in pixels: undefined if it is automatic. */
     #toLength(value, available) {
-        if (undefined === value || 'auto' === value) return undefined;
-        if (!`${value}`.endsWith('%')) return this.toPixels(value);
-        return Infinity === available ? undefined : (available * parseFloat(value)) / 100;
+        if (undefined === value || 'auto' === value || ('%' === value.unit && Infinity === available)) return undefined;
+        return this.toPixels(value, available);
     }
 
     /** The four sides of `margin` or `padding`, in pixels. */
-    #getSides(name) {
-        const parts = `${this[name] ?? 0}`.split(/[\s,]+/);
-        const [top, right = top, bottom = top, left = right] = parts;
-        return SIDES.map((side, i) => this.toPixels(this[name + side] ?? [top, right, bottom, left][i]));
+    #getSides(name, width, height) {
+        const lengths = parseSides(this[name] ?? 0);
+        return SIDES.map((side, i) => this.toPixels(this[name + side] ?? lengths[i], i % 2 ? width : height));
     }
 
     /** Space between the edges of the view and its content. */
@@ -317,7 +332,7 @@ export class View extends Observable {
     }
 
     #measure(width, height) {
-        const [top, right, bottom, left] = this.#getSides('margin');
+        const [top, right, bottom, left] = this.#getSides('margin', width, height);
         const [padTop, padRight, padBottom, padLeft] = this.insets;
         const ownWidth = this.#toLength(this.width, width);
         const ownHeight = this.#toLength(this.height, height);
@@ -328,15 +343,16 @@ export class View extends Observable {
             Math.max(0, (ownHeight ?? height - top - bottom) - vertical),
         );
         return {
-            width: Math.max(ownWidth ?? content.width + horizontal, this.toPixels(this.minWidth)) + left + right,
-            height: Math.max(ownHeight ?? content.height + vertical, this.toPixels(this.minHeight)) + top + bottom,
+            width: Math.max(ownWidth ?? content.width + horizontal, this.toPixels(this.minWidth, width)) + left + right,
+            height: Math.max(ownHeight ?? content.height + vertical, this.toPixels(this.minHeight, height)) + top + bottom,
         };
     }
 
     /** Places the view in the room given by its parent, in pixels. */
     place(x, y, width, height) {
         if (!this.desktop) return;
-        const [top, right, bottom, left] = this.#getSides('margin');
+        this.#available = { width, height };
+        const [top, right, bottom, left] = this.#getSides('margin', width, height);
         const size = this.measure(width, height);
         const align = (alignment, length, available, desired, before, after) => {
             const isStretched = 'stretch' === alignment && undefined === this.#toLength(length, available);
@@ -412,8 +428,20 @@ const ANIMATION_PROPERTIES = [
 
 const applyFont = (view) => view.applyFont();
 const applyVisibility = (view) => view.desktop.Show('visible' === view.visibility && 0 < view.opacity);
-const text = { affectsLayout: true };
-const side = (name) => Object.fromEntries(SIDES.map((suffix) => [name + suffix, { affectsLayout: true }]));
+const length = { parse: Length.parse, affectsLayout: true };
+const side = (name) => Object.fromEntries(SIDES.map((suffix) => [name + suffix, length]));
+
+/** As on mobile, only `rem` is a unit here: `14px` is 14. */
+const parseFontSize = (text) => (text.trim().endsWith('rem') ? Length.parse(text) : parseFloat(text));
+
+/** Checks the four sides, but keeps their text. */
+const sides = {
+    affectsLayout: true,
+    parse(text) {
+        parseSides(text);
+        return text;
+    },
+};
 
 View.prototype.applyFont = function () {
     this.desktop.SetFont(getFont(this));
@@ -422,12 +450,12 @@ View.prototype.applyFont = function () {
 defineProperties(View, {
     id: {},
     className: { apply: (view) => view.updateStyles() },
-    width: text,
-    height: text,
-    minWidth: text,
-    minHeight: text,
-    margin: text,
-    padding: text,
+    width: length,
+    height: length,
+    minWidth: length,
+    minHeight: length,
+    margin: sides,
+    padding: sides,
     ...side('margin'),
     ...side('padding'),
     row: { default: 0, parse: Number, affectsLayout: true },
@@ -440,14 +468,14 @@ defineProperties(View, {
     flexGrow: { default: 0, parse: Number, affectsLayout: true },
     flexShrink: { default: 1, parse: Number, affectsLayout: true },
     alignSelf: { default: 'auto', affectsLayout: true },
-    left: text,
-    top: text,
+    left: length,
+    top: length,
     horizontalAlignment: { default: 'stretch', affectsLayout: true },
     verticalAlignment: { default: 'stretch', affectsLayout: true },
     visibility: { default: 'visible', affectsLayout: true, apply: applyVisibility },
     opacity: { default: 1, parse: Number, apply: (view) => view.applyOpacity() },
-    translateX: { default: 0, parse: parseFloat, apply: (view) => view.translate() },
-    translateY: { default: 0, parse: parseFloat, apply: (view) => view.translate() },
+    translateX: { default: 0, parse: FixedLength.parse, apply: (view) => view.translate() },
+    translateY: { default: 0, parse: FixedLength.parse, apply: (view) => view.translate() },
     scaleX: { default: 1, parse: Number, affectsLayout: true },
     scaleY: { default: 1, parse: Number, affectsLayout: true },
     rotate: { default: 0, parse: parseFloat },
@@ -456,11 +484,11 @@ defineProperties(View, {
     isEnabled: { default: true, parse: toBoolean, apply: (view, value) => view.desktop.Enable(value) },
     color: { inherited: true, apply: (view, value) => view.applyColor(value) },
     backgroundColor: { apply: (view) => view.applyBackground() },
-    borderWidth: { default: 0, affectsLayout: true },
+    borderWidth: { ...length, default: 0 },
     borderColor: { default: 'black', apply: (view) => view.desktop.Refresh() },
-    borderRadius: { default: 0, apply: (view) => view.desktop.Refresh() },
+    borderRadius: { default: 0, parse: Length.parse, apply: (view) => view.desktop.Refresh() },
     fontFamily: { inherited: true, affectsLayout: true, apply: applyFont },
-    fontSize: { default: 14, inherited: true, parse: parseFloat, affectsLayout: true, apply: applyFont },
+    fontSize: { default: 14, inherited: true, parse: parseFontSize, affectsLayout: true, apply: applyFont },
     fontWeight: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
     fontStyle: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
     textDecoration: { default: 'none', inherited: true, affectsLayout: true, apply: applyFont },

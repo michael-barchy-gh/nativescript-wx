@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Builder, Color, Label, Observable, ObservableArray } from '../src/index.js';
+import { Builder, Color, Label, Length, PercentLength, Observable, ObservableArray } from '../src/index.js';
 import { getStyle, parseCss } from '../src/css.js';
 
 test('Observable notifies its changes', () => {
@@ -84,4 +84,23 @@ test('@keyframes are not rules', () => {
     assert.deepEqual(getStyle(new Label(), rules), { color: 'red' });
     assert.deepEqual(rules[0].frames.map(({ offset }) => offset), [0, 0.5, 1]);
     assert.deepEqual([rules[0].frames[2].values.scaleX, rules[0].frames[2].values.translateX], [2, 5]);
+});
+
+test('Length reads and writes texts', () => {
+    const texts = ['auto', '10', ' -1.5dip ', '20px', '2rem', '7%'];
+    const lengths = texts.map(PercentLength.parse);
+    assert.deepEqual(lengths.slice(0, 5), ['auto', 10, -1.5, { value: 20, unit: 'px' }, 32]);
+    assert.deepEqual(lengths.map(PercentLength.convertToString), ['auto', '10', '-1.5', '20px', '32', '7%']);
+    assert.deepEqual([Length.parse(12), Length.parse(undefined)], [12, undefined]);
+    assert.throws(() => Length.parse('wide'), /Invalid length: wide/);
+    assert.throws(() => Length.toDevicePixels(10), /once the app runs/);
+    Length.setRootFontSize(10);
+    assert.deepEqual([Length.getRootFontSize(), Length.parse('2rem')], [10, 20]);
+    Length.setRootFontSize(16);
+});
+
+test('Length.equals()', () => {
+    const [dip, px] = ['dip', 'px'].map((unit) => ({ value: 10, unit }));
+    const results = [[10, dip], [10, px], [px, { ...px }], ['auto', 'auto'], ['auto', 10], [10, undefined]];
+    assert.deepEqual(results.map(([a, b]) => Length.equals(a, b)), [true, false, true, true, false, false]);
 });

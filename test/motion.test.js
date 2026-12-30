@@ -183,3 +183,14 @@ test('@keyframes', async () => {
     c.className = '';
     assert.equal(c.translateX, 0);
 });
+
+test('animate() accepts lengths with units', async () => {
+    const label = (await show(box)).getViewById('box');
+    const widths = [];
+    label.on('widthChange', ({ value }) => widths.push(value));
+    await label.animate({ width: '75%', translate: { x: { value: 40, unit: 'px' }, y: 0 }, duration: 100, curve: 'linear' });
+    await wait();
+    assert.ok(widths.slice(0, -1).every((width) => 200 <= width && 300 >= width));
+    assert.equal(label.desktop.GetSize().width, Math.round(label.toPixels(300)));
+    assert.equal(label.desktop.GetPosition().x, 40);
+});

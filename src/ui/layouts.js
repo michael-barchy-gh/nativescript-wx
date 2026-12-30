@@ -168,7 +168,7 @@ export class GridLayout extends Container {
         return `${text ?? '*'}`.split(/[\s,]+/).map((track) => {
             if ('auto' === track) return { size: 0, isAuto: true };
             if (track.endsWith('*')) return { size: 0, stars: parseFloat(track) || 1 };
-            return { size: this.toPixels(track) };
+            return { size: this.toPixels(parseFloat(track)) };
         });
     }
 

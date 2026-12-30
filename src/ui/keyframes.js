@@ -1,5 +1,5 @@
 import { getKeyframes } from '../css.js';
-import { getCurve, getStartValue, interpolate, runFrames } from './animation.js';
+import { getCurve, getStartValue, interpolate, runFrames, toAnimated } from './animation.js';
 
 const NAMES = ['Name', 'Duration', 'TimingFunction', 'Delay', 'IterationCount', 'Direction', 'FillMode'];
 const DIRECTIONS = ['normal', 'reverse', 'alternate', 'alternate-reverse'];
@@ -40,7 +40,8 @@ function getValue(points, progress, getProgress) {
 /** The keyframes of a property, starting from its current value and going back to it if they don't say more. */
 function getPoints(view, name, frames) {
     const { parse = (text) => text } = view.constructor.properties[name];
-    const points = frames.filter(({ values }) => name in values).map(({ offset, values }) => ({ offset, value: parse(values[name]) }));
+    const read = (text) => toAnimated(view, name, parse(text));
+    const points = frames.filter(({ values }) => name in values).map(({ offset, values }) => ({ offset, value: read(values[name]) }));
     const value = getStartValue(view, name);
     if (0 < points[0].offset) points.unshift({ offset: 0, value });
     if (1 > points.at(-1).offset) points.push({ offset: 1, value });

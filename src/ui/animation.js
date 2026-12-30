@@ -1,6 +1,7 @@
 import { mixColors } from '../color.js';
 
 const DEFAULT_DURATION = 300;
+const LENGTHS = ['width', 'height', 'translateX', 'translateY'];
 const FRAME_DURATION = 1000 / 60;
 
 class CubicBezierAnimationCurve {
@@ -10,6 +11,7 @@ class CubicBezierAnimationCurve {
 }
 
 export const CoreTypes = {
+    zeroLength: { value: 0, unit: 'px' },
     AnimationCurve: {
         ease: 'ease',
         easeIn: 'easeIn',
@@ -59,8 +61,8 @@ function getTargets({ translate, scale, rotate, opacity, backgroundColor, width,
         rotate: rotate?.z ?? rotate,
         opacity,
         backgroundColor: backgroundColor && `${backgroundColor}`,
-        width: width?.value ?? width,
-        height: height?.value ?? height,
+        width,
+        height,
     };
     return Object.entries(values).filter(([, value]) => undefined !== value && null !== value);
 }
@@ -70,7 +72,13 @@ export function getStartValue(view, name) {
     if ('backgroundColor' === name) return view.plainBackdrop;
     if ('color' === name) return view.color ?? 'black';
     if ('width' === name || 'height' === name) return view.getActualSize()[name];
-    return view[name];
+    return toAnimated(view, name, view[name]);
+}
+
+/** A length is animated in DIPs. The current size is the target of an automatic one. */
+export function toAnimated(view, name, value) {
+    if (!LENGTHS.includes(name)) return value;
+    return 'auto' === value ? view.getActualSize()[name] : view.toDips(value, name);
 }
 
 /** The value between two others: numbers, or colours. */
@@ -171,11 +179,13 @@ export class Animation {
                 target,
                 (time) => {
                     if (time < delay) return true;
-                    changes ??= getTargets(definition).map(([name, to]) => ({ name, from: getStartValue(target, name), to }));
+                    changes ??= getTargets(definition).map(([name, value]) => {
+                        return { name, value, from: getStartValue(target, name), to: toAnimated(target, name, value) };
+                    });
                     const played = duration ? (time - delay) / duration : iterations;
                     const isEnded = played >= iterations;
-                    for (const { name, from, to } of changes) {
-                        target[name] = isEnded ? to : interpolate(from, to, getProgress(played % 1));
+                    for (const { name, value, from, to } of changes) {
+                        target[name] = isEnded ? value : interpolate(from, to, getProgress(played % 1));
                     }
                     if (isEnded) resolve();
                     return !isEnded;

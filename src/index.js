@@ -15,6 +15,7 @@ export { FormattedString, Span } from './ui/formatted-text.js';
 export { GestureStateTypes, GestureTypes, SwipeDirection, TouchAction } from './ui/gestures.js';
 export { Image, ImageSource } from './ui/image.js';
 export { AbsoluteLayout, ContentView, DockLayout, GridLayout, LiquidGlass, LiquidGlassContainer, ScrollView, StackLayout, WrapLayout } from './ui/layouts.js';
+export { FixedLength, Length, PercentLength } from './ui/length.js';
 export { ListView } from './ui/list-view.js';
 export { Placeholder, ProxyViewContainer } from './ui/containers.js';
 export { Repeater } from './ui/repeater.js';

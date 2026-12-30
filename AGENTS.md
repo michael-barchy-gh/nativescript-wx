@@ -70,6 +70,7 @@ The same rules as wx-node:
 | `src/color.js` | Color, and mixing two colours |
 | `src/ui/gestures.js` | Mouse events to gestures |
 | `src/ui/animation.js`, `src/ui/keyframes.js` | `animate()` and Animation, CSS animations |
+| `src/ui/length.js` | Length: `View.toPixels()` turns all lengths into pixels |
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
 | `test/logic.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js` | Tests without a window |

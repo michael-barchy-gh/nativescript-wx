@@ -67,7 +67,7 @@ export class FlexboxLayout extends Container {
             let mainStart = before;
             for (const { child, main, cross } of line) {
                 const alignment = 'auto' === child.alignSelf ? this.alignItems : child.alignSelf;
-                const isStretched = 'stretch' === alignment && undefined === (isRow ? child.height : child.width);
+                const isStretched = 'stretch' === alignment && [undefined, 'auto'].includes(isRow ? child.height : child.width);
                 const size = isStretched ? lineSize : Math.min(cross, lineSize);
                 const ratio = { center: 0.5, 'flex-end': 1 }[alignment] ?? 0;
                 const start = isReversed ? mainSize - mainStart - main : mainStart;

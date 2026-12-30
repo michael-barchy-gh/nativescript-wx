@@ -104,3 +104,11 @@ test('knownFolders are in the home of the user', () => {
     assert.equal(File.fromPath(path.join(documents, 'note.txt')).readTextSync(), 'text');
     assert.ok(Folder.exists(temp));
 });
+
+test('path uses the separator of the platform', () => {
+    const { sep } = nodePath;
+    assert.equal(path.separator, sep);
+    assert.equal(path.join('a', 'b/c', '..', 'd.txt'), ['a', 'b', 'd.txt'].join(sep));
+    assert.equal(path.normalize('a//b/./c/../d.txt'), ['a', 'b', 'd.txt'].join(sep));
+    assert.throws(() => path.join('a', 12), TypeError);
+});

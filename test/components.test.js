@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import wx from 'wx-node';
-import { Application, Builder, getRootLayoutById, login, ObservableArray } from '../src/index.js';
+import { Application, Builder, getRootLayoutById, Length, login, ObservableArray, PercentLength } from '../src/index.js';
+import { parseCss } from '../src/css.js';
 
 const wait = (delay = 50) => new Promise((resolve) => setTimeout(resolve, delay));
 const size = (view) => Object.values(view.getActualSize()).map(Math.round);
@@ -235,4 +236,27 @@ test('SplitView', async () => {
     view.showPrimary();
     await wait();
     assert.ok(a.desktop.IsShown() && 100 === size(a)[0]);
+});
+
+test('Lengths have units', async (context) => {
+    const warn = context.mock.method(console, 'warn', () => {});
+    const view = await show(`<StackLayout>
+        <Label width="50px" height="2rem" /><Label id="margin" height="10" margin="0 25%" />
+        <Label id="object" height="10" /><Label id="css" class="wrong" height="10" />
+    </StackLayout>`);
+    const [pixels, margin, object, css] = view.children;
+    const { width } = pixels.desktop.GetSize();
+    assert.deepEqual([width, size(pixels)[1], size(margin)[0]], [50, 32, 200]);
+    assert.equal(Length.toDevicePixels(100), Math.round(object.toPixels(100)));
+    assert.deepEqual([Length.toDevicePixels('auto', 7), PercentLength.toDevicePixels(PercentLength.parse('50%'), 0, 300)], [7, 150]);
+    object.width = PercentLength.parse('50%');
+    margin.margin = 0;
+    margin.marginLeft = { value: 30, unit: 'px' };
+    await wait();
+    assert.equal(object.desktop.GetSize().width, Math.round(object.toPixels(200)));
+    assert.equal(margin.desktop.GetPosition().x, 30);
+    assert.throws(() => (object.width = 'wide'), /Invalid length/);
+    view.cssRules = parseCss('.wrong { width: wide; margin: 5 5 5 wide; height: 20px; font-size: 2rem; }');
+    view.updateStyles();
+    assert.deepEqual([warn.mock.callCount(), css.width, css.fontSize], [2, undefined, 32]);
 });

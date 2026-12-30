@@ -45,6 +45,7 @@ Node 22.17 or later is needed.
   be the `src` of an `Image`, as well as a URL
 - **Files**: `knownFolders`, `Folder`, `File`, `path`
 - **Settings**: `ApplicationSettings`, kept between two runs
+- **Lengths**: `Length`, `PercentLength`, `FixedLength`
 - **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
 A component which is not in this list gives an error when its page is loaded.
@@ -56,6 +57,20 @@ A component which is not in this list gives an error when its page is loaded.
 - `Application.windowOptions` gives the `title`, `width` and `height` of the window, before `Application.run()`
 
 `Application.windowOptions`, `isDesktop` and the `desktop` property of a view, its wxWindow, do not exist on mobile.
+
+## Lengths
+
+The same units as on mobile, in XML, CSS and JS:
+
+| Length | Meaning |
+| --- | --- |
+| `100`, `100dip` | DIPs: the size follows the scale of the screen |
+| `100px`, `{ value: 100, unit: 'px' }` | Pixels of the screen: smaller than 100 DIPs if its scale is above 100% |
+| `2rem` | 32 DIPs, unless `Length.setRootFontSize()` changes the 16 DIPs of a `rem` |
+| `50%`, `{ value: 0.5, unit: '%' }` | A part of the room given by the layout: for a size or a margin, not for a padding |
+
+`Length.toDevicePixels()` needs the window of the app: call it after `Application.run()`. A wrong length is an error in
+XML and JS. In CSS, it is ignored with a warning, like any wrong value.
 
 ## Settings
 
