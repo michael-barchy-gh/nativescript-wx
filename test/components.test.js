@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import wx from 'wx-node';
-import { Application, Builder, getRootLayoutById, Length, login, ObservableArray, PercentLength } from '../src/index.js';
+import { Application, Builder, getRootLayoutById, Length, login, ObservableArray, PercentLength, Utils } from '../src/index.js';
 import { parseCss } from '../src/css.js';
 
 const wait = (delay = 50) => new Promise((resolve) => setTimeout(resolve, delay));
@@ -274,4 +274,10 @@ test('maxWidth and maxHeight limit a view', async () => {
     assert.deepEqual([fixed, both, wide].map((label) => size(label)[0]), [160, 120, 400]);
     assert.equal(size(low)[1], 30);
     assert.ok(100 === size(long)[0] && 100 < size(long)[1]);
+});
+
+test('Utils.layout uses the scale of the window', () => {
+    const { layout } = Utils;
+    assert.equal(layout.toDevicePixels(100), Application.desktop.FromDIP(1000) / 10);
+    assert.equal(layout.toDeviceIndependentPixels(layout.toDevicePixels(30)), 30);
 });

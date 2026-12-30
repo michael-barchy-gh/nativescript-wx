@@ -46,6 +46,8 @@ Node 22.17 or later is needed.
 - **Files**: `knownFolders`, `Folder`, `File`, `path`
 - **Settings**: `ApplicationSettings`, kept between two runs
 - **Lengths**: `Length`, `PercentLength`, `FixedLength`
+- **Utils**: `openUrl`, `openUrlAsync`, `openFile`, `copyToClipboard`, `debounce`, `throttle`, `layout`, `convertString`,
+  `isEmoji`, `isDataURI`, `queueMacrotask`, `executeOnMainThread`, tests of types such as `isString`…
 - **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
 A component which is not in this list gives an error when its page is loaded.
@@ -98,6 +100,13 @@ They are created when they are asked for. `knownFolders.ios` and `File.android` 
 The requests are sent by the `fetch` of Node. As on mobile, an answer such as 404 is not an error: read its `statusCode`.
 
 `getFile(url)` writes in `knownFolders.documents()`, unless it is given a path.
+
+## Utils
+
+- `openUrl()` returns false for a text which is not an address, and for a file: use `openFile()`
+- `GC()` only works if Node runs with `--expose-gc`. `dismissSoftInput()` and `dismissKeyboard()` do nothing
+- `Utils.android` and `Utils.ios` do not exist, nor what is internal to NativeScript, such as `getModuleName()`
+- On Linux, the clipboard may need `xsel` or `wl-clipboard`
 
 ## Limits
 

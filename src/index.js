@@ -27,4 +27,5 @@ export { SegmentedBar, SegmentedBarItem, TabView, TabViewItem } from './ui/tabs.
 export { Button, Label, TextField, TextView } from './ui/text.js';
 export { View } from './ui/view.js';
 export { HtmlView, WebView } from './ui/web.js';
+export * as Utils from './utils.js';
 import './ui/modal.js';

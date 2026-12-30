@@ -35,10 +35,15 @@ export function convertLength(length, scale, auto, available) {
     return 'px' === unit ? value : value * scale;
 }
 
-function toDevicePixels(length, auto = NaN, available = NaN) {
+/** Pixels for a DIP, on the screen of the window of the app. */
+export function getScale() {
     const window = Application.desktop;
     if (!window) throw new Error('The size of a pixel is only known once the app runs');
-    return Math.round(convertLength(length, window.FromDIP(1000) / 1000, auto, available));
+    return window.FromDIP(1000) / 1000;
+}
+
+function toDevicePixels(length, auto = NaN, available = NaN) {
+    return Math.round(convertLength(length, getScale(), auto, available));
 }
 
 function convertToString(length) {

@@ -16,8 +16,10 @@
   "license": "UNLICENSED",
   "private": true,
   "dependencies": {
+    "clipboardy": "^5.3.2",
     "css-select": "^7.0.0",
     "css-tree": "^3.2.1",
+    "open": "^11.0.4",
     "saxes": "^6.0.0",
     "wx-node": "file:../wx-node"
   }
