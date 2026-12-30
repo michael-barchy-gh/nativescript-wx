@@ -162,6 +162,18 @@ export class Button extends TextBase {
     showText() {
         this.desktop?.SetLabel(this.plainText.replaceAll('&', '&&'));
     }
+
+    /** Native macOS buttons draw their own text and background colours. */
+    applyBackground() {
+        if ('darwin' === process.platform) return;
+        View.prototype.applyBackground.call(this);
+    }
+
+    /** Native macOS buttons draw their own text and background colours. */
+    applyColor(value) {
+        if ('darwin' === process.platform) return;
+        View.prototype.applyColor.call(this, value);
+    }
 }
 
 /** Sends the events `focus` and `blur` of a field, which is `:focus` in between. */
