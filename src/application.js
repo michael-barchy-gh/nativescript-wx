@@ -40,6 +40,7 @@ class DesktopApplication extends Observable {
             this.#window.Bind(wx.wxEVT_CLOSE_WINDOW, (event) => {
                 event.Skip();
                 this.#setSuspended(true);
+                this.#rootView?.detach();
                 this.notify({ eventName: this.exitEvent });
             });
             this.#window.Bind(wx.wxEVT_ICONIZE, (event) => {

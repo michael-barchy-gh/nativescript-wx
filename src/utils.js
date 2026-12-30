@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { resolveFile } from './files.js';
 import { getScale } from './ui/length.js';
 
+export const setTimeout = globalThis.setTimeout.bind(globalThis);
+export const clearTimeout = globalThis.clearTimeout.bind(globalThis);
+
 /** An address with a scheme, or null. Files are for `openFile()`: `C:` is not a scheme. */
 function readUrl(text) {
     const url = URL.parse(text.trim());

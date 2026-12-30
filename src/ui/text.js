@@ -120,7 +120,7 @@ export class Label extends TextBase {
     }
 
     showText(width = 0) {
-        if (!this.desktop) return;
+        if (!this.desktop?.IsAlive()) return;
         if (this.#isPainted) {
             this.applyAccessibility();
             this.requestLayout();
@@ -132,6 +132,7 @@ export class Label extends TextBase {
     }
 
     measureContent(width) {
+        if (!this.desktop?.IsAlive()) return { width: 0, height: 0, words: [] };
         if (this.#isPainted) return this.#flow(width);
         const wrapWidth = this.wraps && Infinity !== width ? Math.max(1, Math.floor(width)) : 0;
         if (wrapWidth !== this.#wrapWidth) this.showText(wrapWidth);
