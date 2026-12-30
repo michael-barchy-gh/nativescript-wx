@@ -41,6 +41,8 @@ Node 22.17 or later is needed.
 - **Animations**: `view.animate()`, `Animation`, `CoreTypes.AnimationCurve`, and `@keyframes` with `animation` in CSS.
   They change `translate`, `scale`, `opacity`, `backgroundColor`, `width` and `height`, and also `color` in CSS
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
+- **Network**: `Http`, with `request`, `getString`, `getJSON`, `getBinary`, `getFile` and `getImage`, whose `ImageSource` can
+  be the `src` of an `Image`, as well as a URL
 - **Settings**: `ApplicationSettings`, kept between two runs
 - **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
@@ -61,6 +63,13 @@ the folder of the built app, as in `build/app-name/`: two apps with the same nam
 
 They are not encrypted: do not keep passwords there.
 
+## Http
+
+The requests are sent by the `fetch` of Node. As on mobile, an answer such as 404 is not an error: read its `statusCode`.
+
+`getFile(url)` writes in `.app-name/documents`, in the home folder of the user, unless it is given a path. It returns the
+`path`, `name` and `extension` of the file, not a `File`.
+
 ## Limits
 
 - Views placed over one another in a layout may hide each other. Use a `RootLayout` to open a view above the others: it
@@ -77,4 +86,5 @@ They are not encrypted: do not keep passwords there.
 - `ListPicker` is a list, not a wheel. `TabView` has no icons, and loads all its tabs at once
 - The `FormattedString` of a `Label` must be there when its page is loaded. In a `Button`, its styles are ignored
 - The links of `HtmlView` do nothing: use `WebView` for real pages. On Linux, `WebView` depends on the build of wx-node
+- An SVG image must be a file of the app, not a URL. The last 100 images downloaded stay in memory, not on the disk
 - CSS states such as `:highlighted` are ignored, and SCSS is not compiled

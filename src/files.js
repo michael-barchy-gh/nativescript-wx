@@ -1,9 +1,13 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 
 /** Folder of the built app: the one of the script given to node. */
 export const appFolder = path.dirname(realpathSync(process.argv[1] ?? '.'));
+
+/** Folder of the app in the home of the user: its settings and its downloads. */
+export const userFolder = path.join(os.homedir(), `.${path.basename(appFolder)}`);
 
 const appRequire = createRequire(path.join(appFolder, 'app.js'));
 

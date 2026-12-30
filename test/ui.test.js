@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import wx from 'wx-node';
-import { Application, Builder, confirm, Frame, Page } from '../src/index.js';
+import { Application, Builder, confirm, Frame, Http, ImageSource, Page } from '../src/index.js';
 
 const wait = (delay = 50) => new Promise((resolve) => setTimeout(resolve, delay));
 const size = (view) => Object.values(view.getActualSize()).map(Math.round);
@@ -100,4 +103,63 @@ test('confirm() returns the button', async () => {
     const yes = dialog.GetChildren().find((window) => 'Yes' === window.GetLabel());
     wx.wxPostEvent(yes, wx.wxEVT_BUTTON);
     assert.equal(await answer, true);
+});
+
+test('An Image shows what Http downloads, while the window is open', async (context) => {
+    const file = readFileSync(`${import.meta.dirname}/../examples/hello-world/app/images/globe.png`);
+    const server = createServer((request, response) => response.end('/' === request.url ? file : 'text')).listen(0, '127.0.0.1');
+    context.after(() => {
+        server.close();
+        server.closeAllConnections();
+    });
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const view = await show('<StackLayout><Image horizontalAlignment="left" /></StackLayout>');
+    const [image] = view.children;
+    image.src = await Http.getImage(url);
+    await wait();
+    assert.ok(image.imageSource instanceof ImageSource);
+    assert.equal(image.desktop.GetSize().width, 96);
+    await assert.rejects(Http.getImage(`${url}text`));
+});
+
+test('An Image downloads its URL', async (context) => {
+    const file = readFileSync(`${import.meta.dirname}/../examples/hello-world/app/images/globe.png`);
+    const requests = [];
+    const server = createServer((request, response) => {
+        requests.push(request.url);
+        if ('/slow' === request.url) setTimeout(() => response.end(file), 200);
+        else response.end('/text' === request.url ? 'text' : file);
+    }).listen(0, '127.0.0.1');
+    context.after(() => {
+        server.close();
+        server.closeAllConnections();
+    });
+    const warn = context.mock.method(console, 'warn', () => {});
+    await once(server, 'listening');
+    const url = `http://127.0.0.1:${server.address().port}`;
+    const view = await show(`<StackLayout>
+        <Image src="{{ url }}" horizontalAlignment="left" /><Image src="{{ url }}" horizontalAlignment="left" />
+    </StackLayout>`, { url: `${url}/a` });
+    const [image, other] = view.children;
+    const width = () => image.desktop.GetSize().width;
+    await wait(200);
+    assert.deepEqual([width(), other.desktop.GetSize().width, image.isLoading], [96, 96, false]);
+    assert.deepEqual(requests, ['/a']);
+
+    image.src = `${url}/slow`;
+    await wait();
+    assert.deepEqual([width(), image.isLoading], [0, true]);
+    image.src = undefined;
+    await wait(300);
+    assert.deepEqual([width(), image.isLoading], [0, false]);
+
+    image.src = `${url}/text`;
+    await wait(150);
+    assert.deepEqual([width(), image.isLoading, warn.mock.callCount()], [0, false, 1]);
+
+    other.src = `${url}/slow?again`;
+    view.removeChild(other);
+    await wait(100);
+    assert.equal(warn.mock.callCount(), 1);
 });

@@ -1,7 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { appFolder } from './files.js';
+import { userFolder } from './files.js';
 
 function check(value, type) {
     if (type !== typeof value) throw new TypeError(`${value} must be a ${type}`);
@@ -64,5 +63,4 @@ export function createSettings(folder) {
     };
 }
 
-/** The name of the app is the one of its folder. */
-export const ApplicationSettings = createSettings(path.join(os.homedir(), `.${path.basename(appFolder)}`));
+export const ApplicationSettings = createSettings(userFolder);
