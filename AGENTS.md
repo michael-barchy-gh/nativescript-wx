@@ -64,7 +64,10 @@ The same rules as wx-node:
 | `src/observable.js`, `src/dialogs.js`, `src/device.js` | Observable and ObservableArray, dialogs, Device and Screen |
 | `src/ui/view.js` | View, the base of the components: tree, properties, styles, layout |
 | `src/ui/view-methods.js` | Methods of View for the apps: locations, `addCss()`, `bind()` |
-| `src/ui/borders.js` | Properties of the borders, and the painting of a box |
+| `src/ui/box.js` | Paints the box of a view: background, borders, shadows of its children, and what is seen behind |
+| `src/ui/background.js` | Gradients, background images and shadows |
+| `src/ui/borders.js` | Properties and shapes of the borders |
+| `src/ui/transition.js` | Transitions between the pages of a Frame |
 | `src/ui/text-flow.js` | Words and lines of a painted `Label` |
 | `src/ui/image-source.js` | ImageSource |
 | `src/ui/property.js` | `defineProperties()` |
@@ -81,7 +84,7 @@ The same rules as wx-node:
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
 | `test/logic.test.js`, `test/binding.test.js`, `test/connectivity.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
-| `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/style.test.js`, `test/motion.test.js` | Tests in a window |
+| `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/style.test.js`, `test/effects.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 
 ### Life of a view
@@ -123,6 +126,7 @@ The same rules as wx-node:
 | `Placeholder` | The wxWindow made by the app | |
 | `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
 | Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW`, `CaptureMouse()` | `wxEVT_BUTTON` for the `tap` of a `Button` |
+| Transitions | None, or a translucent wxFrame for `fade` | The pages move side by side: they must not overlap |
 | Animations | None | A timer changes the properties of the view |
 | Dialogs, `showModal` | wxDialog, `ShowModalAsync` | Node keeps running |
 
@@ -134,7 +138,7 @@ The same rules as wx-node:
 | Linux, macOS | Never tried |
 | iOS and Android builds of the example | Never tried |
 
-Not done: gradients, transitions between pages, `rotate`, the `pinch` and `rotation` gestures.
+Not done: `rotate`, the `pinch` and `rotation` gestures.
 
 ### What to know about wxWidgets
 
@@ -149,6 +153,10 @@ Not done: gradients, transitions between pages, `rotate`, the `pinch` and `rotat
 - The mouse must be released before a dialog opens: call `cancelPress()` before `ShowModalAsync()`
 - wx-node cannot tell the theme of the system: `Application` looks at the background of its window. It has no way to select a
   part of a text, to change the colour of a hint, or to convert an image
+- A child window is opaque: a view without a background paints again the part of its parents which is behind it, in
+  `drawBehind()`. `paintsBox` tells the views doing it. For the others, `solidColor` replaces a gradient
+- Accessibility: Windows reads the label of a wxPanel. For the rest, wx-node would need `wxAccessible`
+- The loop of wx-node may stop until the next event if another program captures the window, with `PrintWindow`
 - Two wxGraphicsContext on the same wxDC hide what the first one painted
 - An unknown constant, such as `wx.wxALIGN_CENTRE_HORIZONTAL`, is undefined: check its name in wx-node
 - wx-node has no class for the displays: `Screen` gives the size of the window

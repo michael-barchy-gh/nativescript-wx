@@ -102,6 +102,30 @@ it opens and when it is restored.
 - `keyboardType` refuses the other characters if it is `integer` or `number`, and has no effect otherwise
 - `setSelection()` can only select the whole text, or move to its end. `placeholderColor` has no effect
 
+## Backgrounds and shadows
+
+- `linear-gradient()` and `url()`, in `background` or `background-image`, with `background-size`, `background-position` and
+  `background-repeat`: for layouts and `Label`. Only one image, whose corners are not cut by `border-radius`
+- `box-shadow`, for any view inside a layout, which must leave room for it. No `inset`. The blur is an approximation
+- `text-shadow`, for a `Label`, without blur
+- What is behind a layout or a `Label` without a background is seen through it. Native controls, `Image` and `ListView` have a
+  single colour instead: the one in the middle of the gradient
+
+## Transitions
+
+```js
+frame.navigate({ moduleName: 'pages/detail', transition: { name: 'slide', duration: 300, curve: 'easeOut' } });
+```
+
+- `slide` or `slideLeft`, `slideRight`, `slideTop`, `slideBottom` and `fade`. The others have no effect
+- Without a `transition`, for the entry or for the `Frame`, the page is replaced at once. `goBack()` plays it the other way
+- `fade` goes through the colour of the new page. On Linux, it depends on the window manager
+
+## Accessibility
+
+`accessibilityLabel` is read for layouts, `Image`, and a `Label` having a border, a padding or another property of the list above.
+The native controls tell their own text, which it cannot replace. The other `accessibility` properties have no effect.
+
 ## Images
 
 `ImageSource` reads files, bytes, base64 and URLs. `fromFileSync()` returns null if there is no image.
@@ -172,7 +196,6 @@ The requests are sent by the `fetch` of Node. As on mobile, an answer such as 40
 - `LiquidGlass` has no effect. In a `SplitView`, `splitBehavior` is ignored, and `displayMode` only knows `secondaryOnly`
 - Borders and radius are for layouts and `Label`, not for native controls. Each side and corner can have its own, but borders of
   several colours have no radius
-- No gradients, and no transitions between pages
 - `rotate` has a value but shows nothing. `scale` changes the size of a view, not the one of its text. `opacity` mixes the
   colours of a view with the one behind: it has no effect on images, nor on the native part of controls
 - A view has one CSS animation at a time

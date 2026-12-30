@@ -1,5 +1,5 @@
 import wx from 'wx-node';
-import { paintBox } from './borders.js';
+import { hasImageBehind, paintBox } from './box.js';
 import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
 
@@ -8,6 +8,8 @@ const sum = (values) => values.reduce((total, value) => total + value, 0);
 /** A wxPanel, painting the background and the borders. */
 export class Container extends View {
     capturesMouse = true;
+    /** Whether `paintBox()` paints the view. */
+    paintsBox = true;
 
     createNative(parent) {
         const panel = new wx.wxPanel(parent, wx.wxID_ANY);
@@ -15,6 +17,11 @@ export class Container extends View {
         panel.Bind(wx.wxEVT_PAINT, () => paintBox(this, new wx.wxAutoBufferedPaintDC(panel)));
         panel.SetBackgroundColour(this.backdrop);
         return panel;
+    }
+
+    /** The text read by the tools for blind people. */
+    applyAccessibility() {
+        this.desktop.SetLabel(this.accessibilityLabel ?? '');
     }
 
     /** The views without a background have the colour of the one behind them. */
@@ -239,6 +246,8 @@ export class ScrollView extends ContentView {
                 setImmediate(() => this.#notifyScroll());
             });
         }
+        window.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
+        window.Bind(wx.wxEVT_PAINT, () => paintBox(this, new wx.wxAutoBufferedPaintDC(window)));
         window.SetBackgroundColour(this.backdrop);
         return window;
     }
@@ -248,6 +257,7 @@ export class ScrollView extends ContentView {
         const { x, y } = this.desktop.GetViewStart();
         if (this.#start === `${x},${y}`) return;
         this.#start = `${x},${y}`;
+        if (this.backgroundImage || hasImageBehind(this)) this.desktop.Refresh();
         this.notify({ eventName: ScrollView.scrollEvent, scrollX: this.horizontalOffset, scrollY: this.verticalOffset });
     }
 

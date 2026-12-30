@@ -1,5 +1,8 @@
 import wx from 'wx-node';
-import { borderProperties, paintBox } from './borders.js';
+import { withAlpha } from '../color.js';
+import { parseShadows } from './background.js';
+import { borderProperties } from './borders.js';
+import { hasImageBehind, paintBox } from './box.js';
 import { Span } from './formatted-text.js';
 import { defineProperties, toBoolean } from './property.js';
 import { flowText, transformText } from './text-flow.js';
@@ -33,7 +36,7 @@ class TextBase extends View {
 }
 
 /** The properties that a wxStaticText does not know. */
-const PAINTED = ['formattedText', 'maxLines', 'lineHeight', 'letterSpacing', 'padding', ...['Top', 'Right', 'Bottom', 'Left'].map((side) => `padding${side}`)];
+const PAINTED = ['formattedText', 'backgroundImage', 'textShadow', 'maxLines', 'lineHeight', 'letterSpacing', 'padding', ...['Top', 'Right', 'Bottom', 'Left'].map((side) => `padding${side}`)];
 const BORDERS = Object.keys(borderProperties).filter((name) => !name.endsWith('Color'));
 
 /** A wxStaticText, or a wxPanel painting the text if it needs more: what it needs must be there from the start. */
@@ -45,7 +48,7 @@ export class Label extends TextBase {
     #words = [];
 
     createNative(parent) {
-        this.#isPainted = [...PAINTED, ...BORDERS].some((name) => this[name]);
+        this.#isPainted = [...PAINTED, ...BORDERS].some((name) => this[name]) || hasImageBehind(this);
         if (this.#isPainted) return this.#createPanel(parent);
         const style = wx[ALIGNMENTS[this.textAlignment]] ?? 0;
         const label = new wx.wxStaticText(parent, wx.wxID_ANY, '', null, null, style);
@@ -58,17 +61,32 @@ export class Label extends TextBase {
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
         panel.Bind(wx.wxEVT_PAINT, () => {
             const gc = paintBox(this, new wx.wxAutoBufferedPaintDC(panel));
+            const [shadow] = parseShadows(this.textShadow);
+            const [dx, dy] = shadow ? [this.toPixels(shadow.x), this.toPixels(shadow.y)] : [];
             for (const { span, font, glyphs, x, y, width, height } of this.#words) {
                 if (span.backgroundColor && this !== span) {
                     gc.SetPen(null);
                     gc.SetBrush(new wx.wxBrush(this.fade(span.backgroundColor)));
                     gc.DrawRectangle(x, y, width, height);
                 }
-                gc.SetFont(font, this.fade(span.color ?? 'black'));
-                for (const glyph of glyphs) gc.DrawText(glyph.text, x + glyph.x, y);
+                const draw = (color, left, top) => {
+                    gc.SetFont(font, color);
+                    for (const glyph of glyphs) gc.DrawText(glyph.text, left + glyph.x, top);
+                };
+                if (shadow) draw(withAlpha(shadow.color, this.opacity), x + dx, y + dy);
+                draw(this.fade(span.color ?? 'black'), x, y);
             }
         });
         return panel;
+    }
+
+    get paintsBox() {
+        return this.#isPainted;
+    }
+
+    /** The text read by the tools for blind people: they already know the one of a wxStaticText. */
+    applyAccessibility() {
+        if (this.#isPainted) this.desktop.SetLabel(this.accessibilityLabel ?? this.plainText);
     }
 
     get wraps() {
@@ -104,6 +122,7 @@ export class Label extends TextBase {
     showText(width = 0) {
         if (!this.desktop) return;
         if (this.#isPainted) {
+            this.applyAccessibility();
             this.requestLayout();
             return;
         }

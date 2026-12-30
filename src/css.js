@@ -24,6 +24,9 @@ const WEIGHTS = { IdSelector: 10000, ClassSelector: 100, AttributeSelector: 100,
 /** The pseudo-classes about the place of a view, known by css-select. The others are states. */
 const STRUCTURE = /^(first|last|only|nth|not|is|where|has|root|empty)\b/;
 
+/** What `background` can have instead of a colour. */
+const IMAGE = /linear-gradient\(.*\)|url\([^)]*\)/;
+
 const SCHEME = /prefers-color-scheme:\s*(\w+)/;
 
 /** Other names of a state. */
@@ -56,6 +59,9 @@ function parseTransform(text) {
     return values;
 }
 
+/** The text of a value. css-tree writes `-4 -4` as `-4-4`. */
+const readText = (value) => generate(value).replace(/(?<![\w-])[-+]?[\d.]+(?:[a-z]+|%)?(?:[-+][\d.]+(?:[a-z]+|%)?)+/gi, (text) => text.replace(/(?<=[\w%.])(?=[-+])/g, ' '));
+
 const toPropertyName = (name) => NAMES[toCamelCase(name)] ?? toCamelCase(name);
 
 /** The values given to the properties of a view by the declarations of a block. */
@@ -63,8 +69,12 @@ function readValues(block) {
     const values = {};
     block.children.forEach(({ type, property, value }) => {
         if ('Declaration' !== type) return;
-        if ('transform' === property) Object.assign(values, parseTransform(generate(value)));
-        else values[toPropertyName(property)] = generate(value);
+        if ('transform' === property) Object.assign(values, parseTransform(readText(value)));
+        else {
+            const text = readText(value);
+            const [image] = 'background' === property ? (IMAGE.exec(text) ?? []) : [];
+            values[image ? 'backgroundImage' : toPropertyName(property)] = image ?? text;
+        }
     });
     return values;
 }

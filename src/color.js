@@ -30,6 +30,7 @@ export function getChannels(color) {
         const [, digits] = HEX.exec(text) ?? [];
         const [, numbers] = RGB.exec(text) ?? [];
         if (digits) channels.set(text, parseHex(digits));
+        else if ('transparent' === text.toLowerCase()) channels.set(text, [0, 0, 0, 0]);
         else if (numbers) {
             const [r, g, b, a = 1] = numbers.split(/[\s,/]+/).map(Number);
             channels.set(text, [Math.round(255 * a), r, g, b]);
@@ -39,7 +40,13 @@ export function getChannels(color) {
 }
 
 /** Opacity of a colour, from 0 to 1. */
-export const getAlpha = (color) => (/^(#|rgba)/i.test(color) ? getChannels(color)[0] / 255 : 1);
+export const getAlpha = (color) => (/^(#|rgba|transparent$)/i.test(color) ? getChannels(color)[0] / 255 : 1);
+
+/** A colour whose opacity is multiplied by a number. */
+export function withAlpha(color, opacity) {
+    const [a, r, g, b] = getChannels(color);
+    return `rgba(${r}, ${g}, ${b}, ${Number(((a / 255) * opacity).toFixed(4))})`;
+}
 
 /** The opaque colour between two colours: `from` if progress is 0, `to` if it is 1. */
 export function mixColors(from, to, progress) {

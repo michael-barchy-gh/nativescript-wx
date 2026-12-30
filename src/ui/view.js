@@ -5,6 +5,8 @@ import { getStyle } from '../css.js';
 import { Observable } from '../observable.js';
 import { Animation } from './animation.js';
 import { borderProperties, getBorderWidths } from './borders.js';
+import { getGradientColor } from './background.js';
+import { effectProperties, refreshEffects } from './box.js';
 import { getFont } from './font.js';
 import { getEventNames, listenToPointer, sendGesture } from './gestures.js';
 import { playKeyframes } from './keyframes.js';
@@ -261,9 +263,14 @@ export class View extends Observable {
         return shown;
     }
 
+    /** The background of the view, a gradient being replaced by the colour in its middle. */
+    get solidColor() {
+        return getGradientColor(this.backgroundImage) ?? this.backgroundColor;
+    }
+
     /** The colour behind the content, if all the views were opaque. */
     get plainBackdrop() {
-        return this.backgroundColor ?? this.parent?.plainBackdrop ?? 'white';
+        return this.solidColor ?? this.parent?.plainBackdrop ?? 'white';
     }
 
     /** False if gestures are disabled on the view, or on one of those around it. */
@@ -278,7 +285,7 @@ export class View extends Observable {
 
     /** The colour behind the content of the view: wxWidgets has no transparent window. */
     get backdrop() {
-        return this.backgroundColor ? this.fade(this.backgroundColor) : (this.parent?.backdrop ?? 'white');
+        return this.solidColor ? this.fade(this.solidColor) : (this.parent?.backdrop ?? 'white');
     }
 
     /**
@@ -339,6 +346,7 @@ export class View extends Observable {
         pixelsPerDip = 0;
         const { width, height } = this.desktop.GetParent().GetClientSize();
         this.place(0, 0, width, height);
+        refreshEffects(this);
     }
 
     /** Forgets the sizes already measured, after a change in the content of the views. */
@@ -418,6 +426,7 @@ export class View extends Observable {
         const shift = this.#getShift(this.actualSize.width, this.actualSize.height);
         this.desktop.SetPosition([x + shift.x - this.#shift.x, y + shift.y - this.#shift.y]);
         this.#shift = shift;
+        refreshEffects(this);
     }
 
     /** Places the content of a view whose wxWindow already has its size, given by the one of its parent. */
@@ -525,6 +534,9 @@ defineProperties(View, {
     color: { inherited: true, apply: (view, value) => view.applyColor(value) },
     backgroundColor: { apply: (view) => view.applyBackground() },
     ...borderProperties,
+    ...effectProperties,
+    textShadow: { inherited: true, apply: (view) => view.desktop.Refresh() },
+    accessibilityLabel: { apply: (view) => view.applyAccessibility() },
     fontFamily: { inherited: true, affectsLayout: true, apply: applyFont },
     fontSize: { default: 14, inherited: true, parse: parseFontSize, affectsLayout: true, apply: applyFont },
     fontWeight: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
@@ -545,11 +557,14 @@ Object.assign(View.prototype, {
         this.desktop.Refresh();
     },
     applyBackground() {
-        if (!this.backgroundColor && !this.nativeBackground) return;
+        if (!this.solidColor && !this.nativeBackground) return;
         this.nativeBackground ??= this.desktop.GetBackgroundColour();
-        this.desktop.SetBackgroundColour(this.backgroundColor ? this.backdrop : this.nativeBackground);
+        this.desktop.SetBackgroundColour(this.solidColor ? this.backdrop : this.nativeBackground);
         this.desktop.Refresh();
     },
+
+    /** The native controls tell their own text. */
+    applyAccessibility() {},
 
     applyOpacity() {
         applyVisibility(this);

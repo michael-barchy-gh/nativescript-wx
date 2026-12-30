@@ -2,6 +2,7 @@ import { Builder } from '../builder.js';
 import { ContentView, GridLayout } from './layouts.js';
 import { defineProperties } from './property.js';
 import { Button, Label } from './text.js';
+import { playTransition } from './transition.js';
 import { View } from './view.js';
 
 const BAR_HEIGHT = 48;
@@ -63,6 +64,10 @@ export class Page extends ContentView {
     get content() {
         return this.children.find((child) => !(child instanceof ActionBar));
     }
+    set content(view) {
+        if (this.content) this.removeChild(this.content);
+        if (view) this.addChild(view);
+    }
     get #isBarShown() {
         return Boolean(this.actionBar) && 'true' !== `${this.actionBarHidden}`;
     }
@@ -88,6 +93,8 @@ export class Frame extends ContentView {
     static #current = null;
 
     #entries = [];
+    /** The one being played, if any. */
+    #transition = null;
 
     static topmost() {
         return Frame.#current;
@@ -116,28 +123,30 @@ export class Frame extends ContentView {
         return 1 < this.#entries.length;
     }
 
-    /** Shows a page, given the name of its module or { moduleName, create, context, clearHistory }. */
+    /** Shows a page, given the name of its module or { moduleName, create, context, clearHistory, transition, animated }. */
     navigate(entry) {
         const options = 'string' === typeof entry ? { moduleName: entry } : entry;
         const page = Builder.createViewFromEntry(options);
+        this.#transition?.finish();
         const previous = this.currentPage;
         this.#notifyPages(previous, page, options.context, false);
         const removed = options.clearHistory ? this.#entries.splice(0) : [];
         this.#entries.push({ ...options, page });
         page.navigationContext = options.context;
         this.addChild(page);
-        this.#show(previous, page, options.context, false);
-        for (const old of removed) this.removeChild(old.page);
+        this.#show(previous, page, options, false, () => {
+            for (const old of removed) this.removeChild(old.page);
+        });
     }
 
     goBack() {
         if (!this.canGoBack()) return;
-        const { page: previous } = this.currentEntry;
+        this.#transition?.finish();
+        const { page: previous, transition, animated } = this.currentEntry;
         const { page, context } = this.#entries.at(-2);
         this.#notifyPages(previous, page, context, true);
         this.#entries.pop();
-        this.#show(previous, page, context, true);
-        this.removeChild(previous);
+        this.#show(previous, page, { context, transition, animated }, true, () => this.removeChild(previous));
     }
 
     #notifyPages(previous, page, context, isBackNavigation) {
@@ -145,16 +154,26 @@ export class Frame extends ContentView {
         page.notify({ eventName: Page.navigatingToEvent, context, isBackNavigation });
     }
 
-    #show(previous, page, context, isBackNavigation) {
+    #show(previous, page, { context, animated, transition = this.transition }, isBackNavigation, onEnd) {
         this.layoutRoot();
         page.desktop.Show();
-        previous?.desktop.Hide();
-        previous?.notify({ eventName: Page.navigatedFromEvent, isBackNavigation });
-        page.notify({ eventName: Page.navigatedToEvent, context, isBackNavigation });
+        const end = () => {
+            this.#transition = null;
+            previous?.desktop?.Hide();
+            previous?.notify({ eventName: Page.navigatedFromEvent, isBackNavigation });
+            page.notify({ eventName: Page.navigatedToEvent, context, isBackNavigation });
+            onEnd();
+        };
+        const options = 'string' === typeof transition ? { name: transition } : transition;
+        if (previous && options && false !== animated) {
+            this.#transition = playTransition(this, previous, page, options, isBackNavigation, end);
+        }
+        if (!this.#transition) end();
     }
 
     placeContent(x, y, width, height) {
         this.currentPage?.place(x, y, width, height);
+        this.#transition?.update();
     }
 }
 

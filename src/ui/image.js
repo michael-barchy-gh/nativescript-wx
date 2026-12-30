@@ -1,25 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import wx from 'wx-node';
 import { resolveFile } from '../files.js';
-import { getImage } from '../http.js';
-import { ImageSource } from './image-source.js';
+import { download, ImageSource } from './image-source.js';
 import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
-
-const CACHE_SIZE = 100;
-
-/** The last images downloaded, by URL: the rows of a list ask for them again and again. */
-const downloads = new Map();
-
-/** Returns the promise of an ImageSource. A failed download is tried again the next time. */
-function download(url) {
-    const promise = downloads.get(url) ?? getImage(url);
-    downloads.delete(url);
-    downloads.set(url, promise);
-    promise.catch(() => downloads.get(url) === promise && downloads.delete(url));
-    if (CACHE_SIZE < downloads.size) downloads.delete(downloads.keys().next().value);
-    return promise;
-}
 
 /** Shows an ImageSource, a URL, or an image file of the app or on the disk. */
 export class Image extends View {
@@ -31,6 +15,11 @@ export class Image extends View {
         image.SetBackgroundColour(this.backdrop);
         image.SetScaleMode(wx.wxStaticBitmap.Scale_AspectFit);
         return image;
+    }
+
+    /** The text read by the tools for blind people. */
+    applyAccessibility() {
+        this.desktop.SetLabel(this.accessibilityLabel ?? '');
     }
 
     applyBackground() {

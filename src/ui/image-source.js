@@ -3,6 +3,7 @@ import wx from 'wx-node';
 import { resolveFile } from '../files.js';
 import { getImage } from '../http.js';
 
+const CACHE_SIZE = 100;
 const SIGNATURES = { png: '89504e47', jpeg: 'ffd8ff' };
 
 /** Returns null for what is not an image, as on mobile. */
@@ -88,4 +89,41 @@ export class ImageSource {
     async toBase64StringAsync(format) {
         return this.toBase64String(format);
     }
+}
+
+/** The last images downloaded, by URL: the rows of a list ask for them again and again. */
+const downloads = new Map();
+
+/** Returns the promise of an ImageSource. A failed download is tried again the next time. */
+export function download(url) {
+    const promise = downloads.get(url) ?? getImage(url);
+    downloads.delete(url);
+    downloads.set(url, promise);
+    promise.catch(() => downloads.get(url) === promise && downloads.delete(url));
+    if (CACHE_SIZE < downloads.size) downloads.delete(downloads.keys().next().value);
+    return promise;
+}
+
+/** The images of the backgrounds, by address: null for those which are not loaded. */
+const loaded = new Map();
+
+/** Returns an ImageSource, or null. A URL is downloaded: `onLoaded` is called once its image is there. */
+export function loadImage(address, onLoaded) {
+    if (!loaded.has(address)) {
+        const isUrl = /^https?:/i.test(address);
+        const isData = /^\s*data:/.test(address);
+        const image = isUrl ? null : isData ? ImageSource.fromBase64Sync(address) : ImageSource.fromFileSync(address);
+        loaded.set(address, image);
+        if (!isUrl && !image) console.warn(`Image not found: ${address}`);
+    }
+    if (null === loaded.get(address) && /^https?:/i.test(address)) {
+        download(address).then(
+            (image) => {
+                loaded.set(address, image);
+                onLoaded();
+            },
+            (error) => console.warn(`Image not loaded: ${address} (${error.message})`),
+        );
+    }
+    return loaded.get(address);
 }
