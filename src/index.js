@@ -1,6 +1,7 @@
 export { Application } from './application.js';
 export { Builder } from './builder.js';
 export { Color } from './color.js';
+export * as Connectivity from './connectivity.js';
 export { Device, isAndroid, isApple, isDesktop, isIOS, isTvOS, isVisionOS, platformNames, Screen } from './device.js';
 export { action, alert, confirm, Dialogs, login, prompt } from './dialogs.js';
 export { File, FileSystemEntity, Folder, knownFolders, path } from './file-system.js';
@@ -13,7 +14,8 @@ export { ActivityIndicator, Progress, Slider, Switch } from './ui/controls.js';
 export { FlexboxLayout } from './ui/flexbox.js';
 export { FormattedString, Span } from './ui/formatted-text.js';
 export { GestureStateTypes, GestureTypes, SwipeDirection, TouchAction } from './ui/gestures.js';
-export { Image, ImageSource } from './ui/image.js';
+export { Image } from './ui/image.js';
+export { ImageSource } from './ui/image-source.js';
 export { AbsoluteLayout, ContentView, DockLayout, GridLayout, LiquidGlass, LiquidGlassContainer, ScrollView, StackLayout, WrapLayout } from './ui/layouts.js';
 export { FixedLength, Length, PercentLength } from './ui/length.js';
 export { ListView } from './ui/list-view.js';

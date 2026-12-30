@@ -1,0 +1,87 @@
+import { getFont } from './font.js';
+
+const ELLIPSIS = '…';
+const TRANSFORMS = {
+    uppercase: (text) => text.toUpperCase(),
+    lowercase: (text) => text.toLowerCase(),
+    capitalize: (text) => text.replace(/(^|\s)(\S)/g, (match, space, letter) => space + letter.toUpperCase()),
+};
+
+/** Applies `text-transform` to a text. */
+export const transformText = (text, name) => TRANSFORMS[name]?.(text) ?? text;
+
+const getRight = (line) => Math.max(0, ...line.map(({ text, x, width }) => (text.trim() ? x + width : 0)));
+
+/** Measures a word. With a space between the letters, each of them is painted alone. */
+function createWord(window, span, text, spacing) {
+    const font = getFont(span);
+    window.SetFont(font);
+    if (!spacing) return { span, font, text, glyphs: [{ text, x: 0 }], ...toSize(window.GetTextExtent(text)) };
+    let width = 0;
+    const glyphs = [...text].map((letter) => {
+        const x = width;
+        width += window.GetTextExtent(letter).width + spacing;
+        return { text: letter, x };
+    });
+    return { span, font, text, glyphs, width, height: window.GetTextExtent(text).height };
+}
+const toSize = ({ width, height }) => ({ width, height });
+
+/** Ends a line with an ellipsis, without going over the width. */
+function truncate(line, maxWidth, create) {
+    while (line.length) {
+        const { span, text, x, ...word } = line.pop();
+        const letters = [...text.trimEnd()];
+        for (let count = letters.length; 0 < count; count--) {
+            const shortened = create(span, letters.slice(0, count).join('') + ELLIPSIS);
+            if (x + shortened.width > maxWidth && (1 < count || line.length)) continue;
+            line.push({ ...word, ...shortened, x });
+            return;
+        }
+    }
+}
+
+/**
+ * Splits the text of a Label into words, placed in lines.
+ * @param label tells how lines are made: `wraps`, `maxLines`, `lineHeight`
+ * @param spans views having a text and its styles
+ * @param width in pixels
+ * @returns { width, height, words: [{ span, font, text, glyphs, x, y, width, height, lineWidth }] }
+ */
+export function flowText(label, spans, width) {
+    const window = label.desktop;
+    /** The width given to the view may be rounded. */
+    const maxWidth = width + 1;
+    const create = (span, text) => createWord(window, span, text, span.letterSpacing * label.toPixels(span.fontSize));
+    let lines = [[]];
+    let x = 0;
+    for (const span of spans) {
+        for (const text of transformText(`${span.text ?? ''}`, span.textTransform).match(/\r?\n|[^\S\n]+|\S+/g) ?? []) {
+            const isBreak = text.endsWith('\n');
+            const word = create(span, isBreak ? ' ' : text);
+            if (isBreak || (label.wraps && 0 < x && text.trim() && x + word.width > maxWidth)) {
+                lines.push([]);
+                x = 0;
+            }
+            lines.at(-1).push(isBreak ? { ...word, text: '', glyphs: [], x, width: 0 } : { ...word, x });
+            if (!isBreak) x += word.width;
+        }
+    }
+    if (label.maxLines) {
+        const isCut = lines.length > label.maxLines;
+        lines = lines.slice(0, label.maxLines);
+        lines.forEach((line, i) => {
+            if ((isCut && i === lines.length - 1) || getRight(line) > maxWidth) truncate(line, maxWidth, create);
+        });
+    }
+    const emptyHeight = create(spans[0] ?? label, ' ').height;
+    let y = 0;
+    for (const line of lines) {
+        const textHeight = Math.max(0, ...line.map(({ height }) => height)) || emptyHeight;
+        const lineHeight = label.toPixels(label.lineHeight) || textHeight;
+        const lineWidth = getRight(line);
+        for (const word of line) Object.assign(word, { y: y + (lineHeight + textHeight) / 2 - word.height, lineWidth });
+        y += lineHeight;
+    }
+    return { width: Math.max(0, ...lines.map(getRight)), height: y, words: lines.flat() };
+}

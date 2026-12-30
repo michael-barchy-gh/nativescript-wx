@@ -1,4 +1,5 @@
 import wx from 'wx-node';
+import { paintBox } from './borders.js';
 import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
 
@@ -11,24 +12,9 @@ export class Container extends View {
     createNative(parent) {
         const panel = new wx.wxPanel(parent, wx.wxID_ANY);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
-        panel.Bind(wx.wxEVT_PAINT, () => this.paint(panel));
+        panel.Bind(wx.wxEVT_PAINT, () => paintBox(this, new wx.wxAutoBufferedPaintDC(panel)));
         panel.SetBackgroundColour(this.backdrop);
         return panel;
-    }
-
-    paint(panel) {
-        const dc = new wx.wxAutoBufferedPaintDC(panel);
-        const border = this.toPixels(this.borderWidth);
-        const radius = this.toPixels(this.borderRadius);
-        dc.SetBackground(new wx.wxBrush(radius ? (this.parent?.backdrop ?? 'white') : this.backdrop));
-        dc.Clear();
-        if (!border && !radius) return;
-        const { width, height } = panel.GetClientSize();
-        const gc = wx.wxGraphicsContext.Create(dc);
-        gc.SetBrush(new wx.wxBrush(this.backdrop));
-        gc.SetPen(border ? new wx.wxPen(this.fade(this.borderColor), border) : null);
-        const size = [Math.max(0, width - border), Math.max(0, height - border)];
-        gc.DrawRoundedRectangle(border / 2, border / 2, ...size, Math.min(radius, height / 2));
     }
 
     /** The views without a background have the colour of the one behind them. */

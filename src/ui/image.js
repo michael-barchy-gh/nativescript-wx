@@ -2,24 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import wx from 'wx-node';
 import { resolveFile } from '../files.js';
 import { getImage } from '../http.js';
+import { ImageSource } from './image-source.js';
 import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
 
 const CACHE_SIZE = 100;
-
-/** An image in memory. */
-export class ImageSource {
-    /** @param source the path or the bytes of an image */
-    constructor(source) {
-        this.desktop = new wx.wxBitmap(source);
-    }
-    get width() {
-        return this.desktop.GetSize().width;
-    }
-    get height() {
-        return this.desktop.GetSize().height;
-    }
-}
 
 /** The last images downloaded, by URL: the rows of a list ask for them again and again. */
 const downloads = new Map();
@@ -60,6 +47,7 @@ export class Image extends View {
 
     #readBitmap() {
         if (this.imageSource) return this.imageSource.desktop;
+        if (/^\s*data:/.test(this.src)) return ImageSource.fromBase64Sync(this.src)?.desktop ?? null;
         const file = resolveFile(this.src);
         if (!existsSync(file)) {
             console.warn(`Image not found: ${this.src}`);

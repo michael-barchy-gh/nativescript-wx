@@ -64,11 +64,15 @@ The same rules as wx-node:
 | `src/observable.js`, `src/dialogs.js`, `src/device.js` | Observable and ObservableArray, dialogs, Device and Screen |
 | `src/ui/view.js` | View, the base of the components: tree, properties, styles, layout |
 | `src/ui/view-methods.js` | Methods of View for the apps: locations, `addCss()`, `bind()` |
+| `src/ui/borders.js` | Properties of the borders, and the painting of a box |
+| `src/ui/text-flow.js` | Words and lines of a painted `Label` |
+| `src/ui/image-source.js` | ImageSource |
 | `src/ui/property.js` | `defineProperties()` |
 | `src/ui/items.js` | The `items` of lists and pickers, and their changes |
 | `src/settings.js` | ApplicationSettings, in `~/.app-name/settings.json` |
 | `src/file-system.js` | File, Folder, knownFolders and path, for the app. `src/files.js` is for the library |
 | `src/utils.js` | Utils: `open` opens the addresses and files, `clipboardy` copies. They are loaded when they are needed: `clipboardy` takes 0.3 s |
+| `src/connectivity.js` | Connectivity, with the networks given by Node |
 | `src/http.js` | Http, with the `fetch` of Node |
 | `src/color.js` | Color, and mixing two colours |
 | `src/ui/gestures.js` | Mouse events to gestures |
@@ -76,8 +80,8 @@ The same rules as wx-node:
 | `src/ui/length.js` | Length: `View.toPixels()` turns all lengths into pixels |
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
-| `test/logic.test.js`, `test/binding.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
-| `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/motion.test.js` | Tests in a window |
+| `test/logic.test.js`, `test/binding.test.js`, `test/connectivity.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
+| `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/style.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 
 ### Life of a view
@@ -110,7 +114,7 @@ The same rules as wx-node:
 | `ListView` | wxRecycledList | Its rows are told their height with `SetMinSize` |
 | `Repeater` | wxPanel | |
 | `Label`, `Button` | wxStaticText, wxButton | |
-| `FormattedString` in a `Label` | wxPanel | Painted in JS: `SetLabelMarkup` does not wrap lines |
+| `Label` with a `FormattedString`, a border, a padding, `maxLines`… | wxPanel | Painted in JS: a wxStaticText has none of them |
 | `Image` | wxStaticBitmap | A URL is downloaded with Http, `isLoading` is then true |
 | `TextField`, `TextView`, `SearchBar` | wxTextCtrl, wxSearchCtrl | |
 | `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator | |
@@ -143,6 +147,10 @@ Not done: gradients, transitions between pages, `rotate`, the `pinch` and `rotat
 - A press captures the mouse if the view has `capturesMouse`: layouts, `Label`, `Image`. The native controls capture it
   themselves: their press is followed through all the views, and is cancelled when the mouse leaves the window
 - The mouse must be released before a dialog opens: call `cancelPress()` before `ShowModalAsync()`
+- wx-node cannot tell the theme of the system: `Application` looks at the background of its window. It has no way to select a
+  part of a text, to change the colour of a hint, or to convert an image
+- Two wxGraphicsContext on the same wxDC hide what the first one painted
+- An unknown constant, such as `wx.wxALIGN_CENTRE_HORIZONTAL`, is undefined: check its name in wx-node
 - wx-node has no class for the displays: `Screen` gives the size of the window
 - `SetBackgroundColour()` needs a colour: `View.nativeBackground` keeps the one of a native control, to give it back
 - `wxST_NO_AUTORESIZE` keeps an old best size after `SetLabel()`

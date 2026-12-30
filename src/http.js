@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { File, knownFolders } from './file-system.js';
-import { ImageSource } from './ui/image.js';
+import { ImageSource } from './ui/image-source.js';
 
 export const HttpResponseEncoding = { UTF8: 0, GBK: 1, 0: 'UTF8', 1: 'GBK' };
 

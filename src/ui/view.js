@@ -4,6 +4,7 @@ import { getAlpha, mixColors } from '../color.js';
 import { getStyle } from '../css.js';
 import { Observable } from '../observable.js';
 import { Animation } from './animation.js';
+import { borderProperties, getBorderWidths } from './borders.js';
 import { getFont } from './font.js';
 import { getEventNames, listenToPointer, sendGesture } from './gestures.js';
 import { playKeyframes } from './keyframes.js';
@@ -309,8 +310,8 @@ export class View extends Observable {
 
     /** Space between the edges of the view and its content. */
     get insets() {
-        const border = this.toPixels(this.borderWidth);
-        return this.#getSides('padding').map((padding) => padding + border);
+        const borders = getBorderWidths(this);
+        return this.#getSides('padding').map((padding, i) => padding + borders[i]);
     }
 
     /** Asks for a new layout of the window, once the current changes are done. */
@@ -463,6 +464,7 @@ const applyEnabled = (view, value) => {
     view.refreshState('disabled');
 };
 const applyVisibility = (view) => view.desktop.Show('visible' === view.visibility && !view.hidden && 0 < view.opacity);
+const textStyle = { inherited: true, affectsLayout: true, apply: (view) => view.showText?.() };
 const length = { parse: Length.parse, affectsLayout: true };
 const side = (name) => Object.fromEntries(SIDES.map((suffix) => [name + suffix, length]));
 
@@ -522,14 +524,17 @@ defineProperties(View, {
     isEnabled: { default: true, parse: toBoolean, apply: applyEnabled },
     color: { inherited: true, apply: (view, value) => view.applyColor(value) },
     backgroundColor: { apply: (view) => view.applyBackground() },
-    borderWidth: { ...length, default: 0 },
-    borderColor: { default: 'black', apply: (view) => view.desktop.Refresh() },
-    borderRadius: { default: 0, parse: Length.parse, apply: (view) => view.desktop.Refresh() },
+    ...borderProperties,
     fontFamily: { inherited: true, affectsLayout: true, apply: applyFont },
     fontSize: { default: 14, inherited: true, parse: parseFontSize, affectsLayout: true, apply: applyFont },
     fontWeight: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
     fontStyle: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
     textDecoration: { default: 'none', inherited: true, affectsLayout: true, apply: applyFont },
+    textAlignment: { inherited: true },
+    textTransform: { ...textStyle, default: 'none' },
+    whiteSpace: textStyle,
+    letterSpacing: { ...textStyle, default: 0, parse: parseFloat },
+    lineHeight: { ...textStyle, default: 0, parse: parseFloat },
 });
 
 Object.assign(View.prototype, {

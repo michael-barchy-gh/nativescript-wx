@@ -1,10 +1,14 @@
 import { compile } from 'css-select';
 import { generate, parse, walk } from 'css-tree';
+import { Application } from './application.js';
 
 const adapter = {
     isTag: () => true,
     getName: (view) => view.constructor.name.toLowerCase(),
-    getAttributeValue: (view, name) => ({ class: view.className, id: view.id })[name] ?? view[name],
+    getAttributeValue(view, name) {
+        if ('class' === name && !view.parent) return `${view.className ?? ''} ${Application.rootClasses}`;
+        return ({ class: view.className, id: view.id })[name] ?? view[name];
+    },
     hasAttrib: (view, name) => undefined !== adapter.getAttributeValue(view, name),
     getChildren: (view) => view.children,
     getParent: (view) => view.parent ?? null,
@@ -19,6 +23,8 @@ const WEIGHTS = { IdSelector: 10000, ClassSelector: 100, AttributeSelector: 100,
 
 /** The pseudo-classes about the place of a view, known by css-select. The others are states. */
 const STRUCTURE = /^(first|last|only|nth|not|is|where|has|root|empty)\b/;
+
+const SCHEME = /prefers-color-scheme:\s*(\w+)/;
 
 /** Other names of a state. */
 const STATES = { pressed: 'highlighted', active: 'highlighted' };
@@ -86,6 +92,7 @@ export function parseCss(text) {
             rules.push({ keyframes: generate(prelude), frames: readKeyframes(block), matches: () => false });
         } else if ('Rule' === nodeType && !isKeyframes(this.atrule)) {
             const values = readValues(block);
+            const [, scheme] = SCHEME.exec(this.atrule?.prelude ? generate(this.atrule.prelude) : '') ?? [];
             prelude.children?.forEach((selector) => {
                 let weight = 0;
                 const states = [];
@@ -102,7 +109,8 @@ export function parseCss(text) {
                     pseudos[node.name] = (view) => isInState(view, state);
                 });
                 if (!isKnown) return;
-                const matches = compile(generate(selector), { adapter, pseudos, cacheResults: false });
+                const isMatching = compile(generate(selector), { adapter, pseudos, cacheResults: false });
+                const matches = (view) => (!scheme || scheme === Application.systemAppearance()) && isMatching(view);
                 rules.push({ matches, weight, values, states });
             });
         }

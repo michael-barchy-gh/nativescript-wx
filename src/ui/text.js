@@ -1,10 +1,15 @@
 import wx from 'wx-node';
+import { borderProperties, paintBox } from './borders.js';
 import { Span } from './formatted-text.js';
 import { defineProperties, toBoolean } from './property.js';
+import { flowText, transformText } from './text-flow.js';
 import { View } from './view.js';
 
-const ALIGNMENTS = { center: 'wxALIGN_CENTRE_HORIZONTAL', right: 'wxALIGN_RIGHT' };
+const ALIGNMENTS = { center: 'wxALIGN_CENTER_HORIZONTAL', right: 'wxALIGN_RIGHT' };
 const TEXT_ALIGNMENTS = { center: 'wxTE_CENTRE', right: 'wxTE_RIGHT' };
+
+/** The characters refused by the keyboards of numbers. */
+const FORBIDDEN = { integer: /\D/g, number: /[^\d.,-]/g };
 
 /** Texts that can be made of spans, given as `<FormattedString>` in XML. */
 class TextBase extends View {
@@ -23,19 +28,25 @@ class TextBase extends View {
     }
 
     get plainText() {
-        return `${this.formattedText ?? this.text ?? ''}`;
+        return transformText(`${this.formattedText ?? this.text ?? ''}`, this.textTransform);
     }
 }
 
-/** A wxStaticText, or a wxPanel painting the spans of `formattedText`, which must be there from the start. */
+/** The properties that a wxStaticText does not know. */
+const PAINTED = ['formattedText', 'maxLines', 'lineHeight', 'letterSpacing', 'padding', ...['Top', 'Right', 'Bottom', 'Left'].map((side) => `padding${side}`)];
+const BORDERS = Object.keys(borderProperties).filter((name) => !name.endsWith('Color'));
+
+/** A wxStaticText, or a wxPanel painting the text if it needs more: what it needs must be there from the start. */
 export class Label extends TextBase {
     capturesMouse = true;
 
+    #isPainted = false;
     #wrapWidth = 0;
     #words = [];
 
     createNative(parent) {
-        if (this.formattedText) return this.#createPanel(parent);
+        this.#isPainted = [...PAINTED, ...BORDERS].some((name) => this[name]);
+        if (this.#isPainted) return this.#createPanel(parent);
         const style = wx[ALIGNMENTS[this.textAlignment]] ?? 0;
         const label = new wx.wxStaticText(parent, wx.wxID_ANY, '', null, null, style);
         label.SetBackgroundColour(this.backdrop);
@@ -46,21 +57,26 @@ export class Label extends TextBase {
         const panel = new wx.wxPanel(parent, wx.wxID_ANY);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
         panel.Bind(wx.wxEVT_PAINT, () => {
-            const dc = new wx.wxAutoBufferedPaintDC(panel);
-            dc.SetBackground(new wx.wxBrush(this.backdrop));
-            dc.Clear();
-            const gc = wx.wxGraphicsContext.Create(dc);
-            for (const { span, font, text, x, y, width, height } of this.#words) {
-                if (span.backgroundColor) {
+            const gc = paintBox(this, new wx.wxAutoBufferedPaintDC(panel));
+            for (const { span, font, glyphs, x, y, width, height } of this.#words) {
+                if (span.backgroundColor && this !== span) {
                     gc.SetPen(null);
                     gc.SetBrush(new wx.wxBrush(this.fade(span.backgroundColor)));
                     gc.DrawRectangle(x, y, width, height);
                 }
                 gc.SetFont(font, this.fade(span.color ?? 'black'));
-                if (text) gc.DrawText(text, x, y);
+                for (const glyph of glyphs) gc.DrawText(glyph.text, x + glyph.x, y);
             }
         });
         return panel;
+    }
+
+    get wraps() {
+        return this.textWrap ?? 'normal' === this.whiteSpace;
+    }
+
+    #flow(width) {
+        return flowText(this, this.formattedText?.spans ?? [this], width);
     }
 
     /** Tells the span under the mouse, or else the view. */
@@ -71,11 +87,12 @@ export class Label extends TextBase {
         else super.raiseTap(point);
     }
 
-    placeContent(x, y, width) {
-        if (!this.formattedText) return;
-        const { words, width: used } = this.formattedText.flow(this.desktop, this.textWrap ? width : Infinity);
-        const offset = Math.max(0, width - used) * ({ center: 0.5, right: 1 }[this.textAlignment] ?? 0);
-        this.#words = words.map((word) => ({ ...word, x: x + offset + word.x, y: y + word.y }));
+    placeContent(x, y, width, height) {
+        if (!this.#isPainted) return;
+        const { words, height: usedHeight } = this.#flow(width);
+        const ratio = { center: 0.5, right: 1 }[this.textAlignment] ?? 0;
+        const top = y + Math.max(0, height - usedHeight) / 2;
+        this.#words = words.map((word) => ({ ...word, x: x + Math.max(0, width - word.lineWidth) * ratio + word.x, y: top + word.y }));
         this.desktop.Refresh();
     }
 
@@ -85,17 +102,19 @@ export class Label extends TextBase {
     }
 
     showText(width = 0) {
-        if (this.formattedText) this.requestLayout();
-        if (!this.desktop || this.formattedText) return;
+        if (!this.desktop) return;
+        if (this.#isPainted) {
+            this.requestLayout();
+            return;
+        }
         this.#wrapWidth = width;
         this.desktop.SetLabel(this.plainText.replaceAll('&', '&&'));
         if (width) this.desktop.Wrap(width);
     }
 
-    /** A wxStaticText has no padding: its insets are only empty room at the right and at the bottom. */
     measureContent(width) {
-        if (this.formattedText) return this.formattedText.flow(this.desktop, this.textWrap ? width : Infinity);
-        const wrapWidth = this.textWrap && Infinity !== width ? Math.max(1, Math.floor(width)) : 0;
+        if (this.#isPainted) return this.#flow(width);
+        const wrapWidth = this.wraps && Infinity !== width ? Math.max(1, Math.floor(width)) : 0;
         if (wrapWidth !== this.#wrapWidth) this.showText(wrapWidth);
         return this.desktop.GetBestSize();
     }
@@ -136,6 +155,7 @@ export function listenToFocus(view, field) {
     field.Bind(wx.wxEVT_KILL_FOCUS, (event) => {
         event.Skip();
         view.deletePseudoClass('focus');
+        view.commitText?.();
         view.notify({ eventName: 'blur' });
     });
 }
@@ -144,9 +164,41 @@ class TextInput extends View {
     createNative(parent) {
         const style = this.nativeStyle | (wx[TEXT_ALIGNMENTS[this.textAlignment]] ?? 0);
         const field = new wx.wxTextCtrl(parent, wx.wxID_ANY, '', null, null, style);
-        field.Bind(wx.wxEVT_TEXT, () => this.setFromNative('text', field.GetValue()));
+        field.Bind(wx.wxEVT_TEXT, () => {
+            this.#formatText();
+            if ('focusLost' !== this.updateTextTrigger) this.commitText();
+        });
         listenToFocus(this, field);
         return field;
+    }
+
+    /** Keeps the characters allowed by `keyboardType`, then calls `valueFormatter`. */
+    #formatText() {
+        const text = this.desktop.GetValue();
+        const allowed = text.replace(FORBIDDEN[this.keyboardType] ?? '', '');
+        const formatted = this.valueFormatter ? `${this.valueFormatter(allowed)}` : allowed;
+        if (text === formatted) return;
+        this.desktop.ChangeValue(formatted);
+        this.setSelection(formatted.length);
+    }
+
+    /** Gives the text entered to the property `text`, and to its binding. */
+    commitText() {
+        if (this.desktop) this.setFromNative('text', this.desktop.GetValue());
+    }
+
+    /** Selects the whole text, or moves to its end: wx-node has nothing for a part of the text. */
+    setSelection(start, stop = start) {
+        if (!this.desktop) return;
+        const { length } = this.desktop.GetValue();
+        if (0 >= start && length <= stop) this.desktop.SelectAll();
+        else if (length <= start) this.#moveToEnd();
+        else console.warn('setSelection() can only select the whole text, or move to its end');
+    }
+    /** An empty text would replace the selection. */
+    #moveToEnd() {
+        this.desktop.ChangeValue(this.desktop.GetValue());
+        this.desktop.AppendText('');
     }
 
     get insets() {
@@ -166,7 +218,10 @@ export class TextField extends TextInput {
 
     createNative(parent) {
         const field = super.createNative(parent);
-        field.Bind(wx.wxEVT_TEXT_ENTER, () => this.notify({ eventName: 'returnPress' }));
+        field.Bind(wx.wxEVT_TEXT_ENTER, () => {
+            this.commitText();
+            this.notify({ eventName: 'returnPress' });
+        });
         return field;
     }
 }
@@ -178,15 +233,16 @@ export class TextView extends TextInput {
 }
 
 const text = { affectsLayout: true, apply: (view) => view.showText() };
-const textAlignment = { inherited: true };
 
-defineProperties(Label, { text, textAlignment, textWrap: { parse: toBoolean, affectsLayout: true } });
+defineProperties(Label, { text, textWrap: { parse: toBoolean, affectsLayout: true }, maxLines: { ...text, parse: (value) => parseInt(value) || 0 } });
 defineProperties(Button, { text });
 defineProperties(TextInput, {
     text: { apply: (view) => view.showText() },
     hint: { apply: (view, value) => view.desktop.SetHint(value) },
     editable: { default: true, parse: toBoolean, apply: (view, value) => view.desktop.SetEditable(value) },
+    updateTextTrigger: { default: 'textChanged' },
+    keyboardType: {},
+    valueFormatter: {},
     maxLength: { parse: Number, apply: (view, value) => view.desktop.SetMaxLength(value) },
-    textAlignment,
 });
 for (const Class of [TextField, TextView]) defineProperties(Class, { secure: { default: false, parse: toBoolean } });

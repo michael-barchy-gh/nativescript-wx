@@ -45,6 +45,7 @@ Node 22.17 or later is needed.
 - **Network**: `Http`, with `request`, `getString`, `getJSON`, `getBinary`, `getFile` and `getImage`, whose `ImageSource` can
   be the `src` of an `Image`, as well as a URL
 - **Files**: `knownFolders`, `Folder`, `File`, `path`
+- **Connection**: `Connectivity`, with `getConnectionType()` and `startMonitoring()`
 - **Settings**: `ApplicationSettings`, kept between two runs
 - **Lengths**: `Length`, `PercentLength`, `FixedLength`
 - **Utils**: `openUrl`, `openUrlAsync`, `openFile`, `copyToClipboard`, `debounce`, `throttle`, `layout`, `convertString`,
@@ -79,6 +80,37 @@ A component which is not in this list gives an error when its page is loaded.
 
 `:highlighted` (or `:pressed`, `:active`), `:disabled`, `:focus` for text fields, and `:checked` for a `Switch`. For your own
 states, use `view.addPseudoClass('loading')` and `view.deletePseudoClass('loading')`.
+
+## Theme
+
+`Application.systemAppearance()` is `light` or `dark`, and the pages have the class `ns-light` or `ns-dark`.
+`@media (prefers-color-scheme: dark)` works too.
+
+This is the theme of the native controls. On Windows, wxWidgets keeps them light, even if the system is dark.
+`Application.setSystemAppearance('dark')` changes the styles of the app, not these controls.
+
+## Life of the app
+
+`suspend` and `background` are sent when the window is minimized, and before `exit`. `foreground` and `resume` are sent when
+it opens and when it is restored.
+
+## Texts
+
+- `text-transform`, for `Label` and `Button`. `white-space: normal` wraps a `Label`, like `textWrap`
+- `letterSpacing`, `lineHeight`, `maxLines`, `padding`, borders and radius, for a `Label`: one of them must be there when its page
+  is loaded, so that the `Label` is painted by the library
+- `keyboardType` refuses the other characters if it is `integer` or `number`, and has no effect otherwise
+- `setSelection()` can only select the whole text, or move to its end. `placeholderColor` has no effect
+
+## Images
+
+`ImageSource` reads files, bytes, base64 and URLs. `fromFileSync()` returns null if there is no image.
+`saveToFile()` and `toBase64String()` need the format of the original image: a PNG cannot be saved as a JPEG.
+
+## Connection
+
+`getConnectionType()` comes from the networks of the computer and their names. It does not tell whether the Internet answers.
+On macOS, Wi-Fi is seen as `ethernet`.
 
 ## Screen
 
@@ -138,7 +170,8 @@ The requests are sent by the `fetch` of Node. As on mobile, an answer such as 40
 - Views placed over one another in a layout may hide each other. Use a `RootLayout` to open a view above the others: it
   works without the animations
 - `LiquidGlass` has no effect. In a `SplitView`, `splitBehavior` is ignored, and `displayMode` only knows `secondaryOnly`
-- Borders and radius are for layouts, not for native controls. `Label` has no padding
+- Borders and radius are for layouts and `Label`, not for native controls. Each side and corner can have its own, but borders of
+  several colours have no radius
 - No gradients, and no transitions between pages
 - `rotate` has a value but shows nothing. `scale` changes the size of a view, not the one of its text. `opacity` mixes the
   colours of a view with the one behind: it has no effect on images, nor on the native part of controls
