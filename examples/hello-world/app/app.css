@@ -1,0 +1,47 @@
+ActionBar {
+    background-color: #1e3a8a;
+    color: white;
+}
+
+.page {
+    background-color: #f8fafc;
+}
+
+.banner {
+    background-color: #dbeafe;
+    border-color: #93c5fd;
+    border-width: 1;
+    border-radius: 12;
+    margin: 16;
+    padding: 16;
+}
+
+.greeting {
+    font-size: 24;
+    font-weight: bold;
+    color: #1e3a8a;
+}
+
+.hint {
+    color: #64748b;
+    margin-top: 4;
+}
+
+.form {
+    margin: 0 16 16 16;
+}
+
+.greet {
+    background-color: #2563eb;
+    color: white;
+    margin-left: 8;
+    width: 100;
+}
+
+.row {
+    padding: 12 16;
+}
+
+.time {
+    color: #64748b;
+}

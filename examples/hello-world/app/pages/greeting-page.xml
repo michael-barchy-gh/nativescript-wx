@@ -1,0 +1,8 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Greeting" />
+    <StackLayout class="banner" verticalAlignment="top">
+        <Label id="text" class="greeting" text="{{ text }}" textWrap="true" />
+        <Label class="hint" text="{{ 'Said at ' + time }}" />
+        <Button id="back" text="Back" tap="onBack" marginTop="16" horizontalAlignment="left" />
+    </StackLayout>
+</Page>

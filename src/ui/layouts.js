@@ -1,0 +1,225 @@
+import wx from 'wx-node';
+import { defineProperties } from './property.js';
+import { View } from './view.js';
+
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+
+/** A wxPanel, painting the background and the borders. */
+class Container extends View {
+    createNative(parent) {
+        const panel = new wx.wxPanel(parent);
+        panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
+        panel.Bind(wx.wxEVT_PAINT, () => this.paint(panel));
+        panel.SetBackgroundColour(this.backdrop);
+        return panel;
+    }
+
+    paint(panel) {
+        const dc = new wx.wxAutoBufferedPaintDC(panel);
+        const border = this.toPixels(this.borderWidth);
+        const radius = this.toPixels(this.borderRadius);
+        dc.SetBackground(new wx.wxBrush(radius ? (this.parent?.backdrop ?? 'white') : this.backdrop));
+        dc.Clear();
+        if (!border && !radius) return;
+        const { width, height } = panel.GetClientSize();
+        const gc = wx.wxGraphicsContext.Create(dc);
+        gc.SetBrush(new wx.wxBrush(this.backdrop));
+        gc.SetPen(border ? new wx.wxPen(this.borderColor, border) : null);
+        const size = [Math.max(0, width - border), Math.max(0, height - border)];
+        gc.DrawRoundedRectangle(border / 2, border / 2, ...size, Math.min(radius, height / 2));
+    }
+
+    /** The views without a background have the colour of the one behind them. */
+    applyBackground() {
+        this.desktop.SetBackgroundColour(this.backdrop);
+        this.desktop.Refresh();
+        for (const child of this.children) if (child.desktop && !child.backgroundColor) child.applyBackground();
+    }
+}
+
+/** All the children take the whole room. */
+export class ContentView extends Container {
+    get content() {
+        return this.children[0];
+    }
+    set content(view) {
+        for (const child of this.children) this.removeChild(child);
+        if (view) this.addChild(view);
+    }
+
+    measureContent(width, height) {
+        const sizes = this.children.map((child) => child.measure(width, height));
+        return { width: Math.max(0, ...sizes.map((size) => size.width)), height: Math.max(0, ...sizes.map((size) => size.height)) };
+    }
+    placeContent(x, y, width, height) {
+        for (const child of this.children) child.place(x, y, width, height);
+    }
+}
+
+export class StackLayout extends Container {
+    measureContent(width, height) {
+        const isVertical = 'vertical' === this.orientation;
+        const sizes = this.children.map((child) => child.measure(isVertical ? width : Infinity, isVertical ? Infinity : height));
+        const widths = sizes.map((size) => size.width);
+        const heights = sizes.map((size) => size.height);
+        return isVertical
+            ? { width: Math.max(0, ...widths), height: sum(heights) }
+            : { width: sum(widths), height: Math.max(0, ...heights) };
+    }
+    placeContent(x, y, width, height) {
+        for (const child of this.children) {
+            if ('vertical' === this.orientation) {
+                const size = child.measure(width, Infinity);
+                child.place(x, y, width, size.height);
+                y += size.height;
+            } else {
+                const size = child.measure(Infinity, height);
+                child.place(x, y, size.width, height);
+                x += size.width;
+            }
+        }
+    }
+}
+
+export class WrapLayout extends Container {
+    #flow(width, callback) {
+        let x = 0;
+        let y = 0;
+        let lineHeight = 0;
+        let usedWidth = 0;
+        for (const child of this.children) {
+            const size = child.measure(width);
+            if (0 < x && x + size.width > width) {
+                x = 0;
+                y += lineHeight;
+                lineHeight = 0;
+            }
+            callback?.(child, x, y, size);
+            x += size.width;
+            usedWidth = Math.max(usedWidth, x);
+            lineHeight = Math.max(lineHeight, size.height);
+        }
+        return { width: usedWidth, height: y + lineHeight };
+    }
+    measureContent(width) {
+        return this.#flow(width);
+    }
+    placeContent(left, top, width) {
+        this.#flow(width, (child, x, y, size) => child.place(left + x, top + y, size.width, size.height));
+    }
+}
+
+export class AbsoluteLayout extends Container {
+    #getBounds(child) {
+        return { x: child.toPixels(child.left), y: child.toPixels(child.top), ...child.measure() };
+    }
+    measureContent() {
+        const bounds = this.children.map((child) => this.#getBounds(child));
+        return {
+            width: Math.max(0, ...bounds.map(({ x, width }) => x + width)),
+            height: Math.max(0, ...bounds.map(({ y, height }) => y + height)),
+        };
+    }
+    placeContent(left, top) {
+        for (const child of this.children) {
+            const { x, y, width, height } = this.#getBounds(child);
+            child.place(left + x, top + y, width, height);
+        }
+    }
+}
+
+/** Rows and columns can be `auto`, a number of DIPs, or a share of the remaining room such as `*` or `2*`. */
+export class GridLayout extends Container {
+    #parseTracks(text) {
+        return `${text ?? '*'}`.split(/[\s,]+/).map((track) => {
+            if ('auto' === track) return { size: 0, isAuto: true };
+            if (track.endsWith('*')) return { size: 0, stars: parseFloat(track) || 1 };
+            return { size: this.toPixels(track) };
+        });
+    }
+
+    /** Computes the size of the tracks in one direction. */
+    #resolve(tracks, available, index, span, measure) {
+        const isBounded = Infinity !== available;
+        const cells = this.children.map((child) => {
+            const start = Math.min(child[index], tracks.length - 1);
+            return { child, covered: tracks.slice(start, start + child[span]) };
+        });
+        const grow = (isGrowing) => {
+            for (const { child, covered } of cells.toSorted((a, b) => a.covered.length - b.covered.length)) {
+                const last = covered.findLast(isGrowing);
+                if (!last || (isBounded && covered.some(({ stars }) => stars))) continue;
+                last.size += Math.max(0, measure(child) - sum(covered.map(({ size }) => size)));
+            }
+        };
+        grow(({ isAuto }) => isAuto);
+        if (!isBounded) {
+            grow(({ stars }) => stars);
+            return;
+        }
+        const stars = sum(tracks.map((track) => track.stars ?? 0));
+        const free = Math.max(0, available - sum(tracks.map(({ size }) => size)));
+        for (const track of tracks) if (track.stars) track.size = (free * track.stars) / stars;
+    }
+
+    #getTracks(width, height) {
+        const columns = this.#parseTracks(this.columns);
+        const rows = this.#parseTracks(this.rows);
+        const offset = (tracks, index) => sum(tracks.slice(0, index).map(({ size }) => size));
+        const extent = (tracks, index, span) => offset(tracks, index + span) - offset(tracks, index);
+        this.#resolve(columns, width, 'col', 'colSpan', (child) => child.measure(width).width);
+        this.#resolve(rows, height, 'row', 'rowSpan', (child) => child.measure(extent(columns, child.col, child.colSpan)).height);
+        return { columns, rows, offset, extent };
+    }
+
+    measureContent(width, height) {
+        const { columns, rows, offset } = this.#getTracks(width, height);
+        const isStar = (track) => track.stars;
+        const natural = { width: offset(columns), height: offset(rows) };
+        if (rows.some(isStar) && Infinity !== height) {
+            const free = this.#getTracks(width, Infinity);
+            natural.height = Math.min(height, free.offset(free.rows));
+        }
+        if (columns.some(isStar) && Infinity !== width) {
+            const free = this.#getTracks(Infinity, height);
+            natural.width = Math.min(width, free.offset(free.columns));
+        }
+        return natural;
+    }
+
+    placeContent(x, y, width, height) {
+        const { columns, rows, offset, extent } = this.#getTracks(width, height);
+        for (const child of this.children) {
+            const { row, col, rowSpan, colSpan } = child;
+            child.place(x + offset(columns, col), y + offset(rows, row), extent(columns, col, colSpan), extent(rows, row, rowSpan));
+        }
+    }
+}
+
+export class ScrollView extends ContentView {
+    createNative(parent) {
+        const window = new wx.wxScrolledWindow(parent, wx.wxID_ANY);
+        const isVertical = 'vertical' === this.orientation;
+        window.SetScrollRate(isVertical ? 0 : 10, isVertical ? 10 : 0);
+        window.SetBackgroundColour(this.backdrop);
+        return window;
+    }
+
+    /** The bar can appear once the content has its size, and leaves less room. */
+    placeContent() {
+        const isVertical = 'vertical' === this.orientation;
+        for (let i = 0; 2 > i; i++) {
+            const { width, height } = this.desktop.GetClientSize();
+            const size = isVertical ? this.content?.measure(width) : this.content?.measure(Infinity, height);
+            if (!size) return;
+            const extent = isVertical ? [width, Math.max(height, size.height)] : [Math.max(width, size.width), height];
+            this.desktop.SetVirtualSize(extent.map(Math.round));
+            const start = this.desktop.GetViewStart();
+            this.content.place(-10 * start.x, -10 * start.y, ...extent);
+        }
+    }
+}
+
+defineProperties(StackLayout, { orientation: { default: 'vertical', affectsLayout: true } });
+defineProperties(ScrollView, { orientation: { default: 'vertical', affectsLayout: true } });
+defineProperties(GridLayout, { rows: { affectsLayout: true }, columns: { affectsLayout: true } });

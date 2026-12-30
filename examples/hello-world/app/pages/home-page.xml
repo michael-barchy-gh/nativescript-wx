@@ -1,0 +1,24 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Hello World" />
+    <GridLayout rows="auto, auto, *">
+        <GridLayout class="banner" columns="auto, *">
+            <Image src="~/images/globe.png" width="48" height="48" />
+            <StackLayout col="1" marginLeft="16">
+                <Label id="greeting" class="greeting" text="{{ greeting }}" textWrap="true" />
+                <Label id="platform" class="hint" text="{{ 'Running on ' + platform }}" />
+            </StackLayout>
+        </GridLayout>
+        <GridLayout row="1" class="form" columns="*, auto">
+            <TextField id="name" hint="Your name" text="{{ name }}" />
+            <Button id="greet" col="1" class="greet" text="Greet" tap="{{ onGreet }}" />
+        </GridLayout>
+        <ListView id="history" row="2" items="{{ history }}" itemTap="onItemTap">
+            <ListView.itemTemplate>
+                <GridLayout class="row" columns="*, auto">
+                    <Label text="{{ text }}" />
+                    <Label col="1" class="time" text="{{ time }}" />
+                </GridLayout>
+            </ListView.itemTemplate>
+        </ListView>
+    </GridLayout>
+</Page>

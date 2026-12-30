@@ -1,0 +1,157 @@
+import { Builder } from '../builder.js';
+import { ContentView, GridLayout } from './layouts.js';
+import { defineProperties } from './property.js';
+import { Button, Label } from './text.js';
+import { View } from './view.js';
+
+const BAR_HEIGHT = 48;
+
+/** A button of the action bar. */
+export class ActionItem extends Button {
+    attach(parent) {
+        super.attach(parent);
+        if (!this.backgroundColor) this.desktop.SetBackgroundColour(this.backdrop);
+    }
+}
+
+/** Goes back, unless it has a `tap` listener. */
+export class NavigationButton extends ActionItem {
+    raiseTap() {
+        if (this.hasListeners(View.tapEvent)) super.raiseTap();
+        else this.page.frame.goBack();
+    }
+}
+
+/** The navigation button, the title and the action items, from left to right. */
+export class ActionBar extends GridLayout {
+    attach(parent) {
+        const items = this.children.filter((child) => child instanceof ActionItem);
+        const back = items.find((item) => item instanceof NavigationButton) ?? this.#createBackButton();
+        const others = items.filter((item) => back !== item);
+        const title = this.children.find((child) => !(child instanceof ActionItem)) ?? new Label();
+        if (undefined === title.values.text && title instanceof Label) {
+            Object.assign(title, { text: this.title, fontSize: 18, margin: '0 12', verticalAlignment: 'center' });
+        }
+        this.titleLabel = title;
+        this.children = [...(back ? [back] : []), title, ...others];
+        this.children.forEach((child, i) => Object.assign(child, { parent: this, col: i }));
+        this.columns = this.children.map((child) => (title === child ? '*' : 'auto')).join(',');
+        this.height ??= BAR_HEIGHT;
+        super.attach(parent);
+    }
+
+    #createBackButton() {
+        return this.page?.frame?.canGoBack() ? Object.assign(new NavigationButton(), { text: '← Back' }) : null;
+    }
+}
+
+export class Page extends ContentView {
+    static navigatingToEvent = 'navigatingTo';
+    static navigatedToEvent = 'navigatedTo';
+    static navigatingFromEvent = 'navigatingFrom';
+    static navigatedFromEvent = 'navigatedFrom';
+
+    get page() {
+        return this;
+    }
+    get frame() {
+        return this.parent;
+    }
+    get actionBar() {
+        return this.children.find((child) => child instanceof ActionBar);
+    }
+    get content() {
+        return this.children.find((child) => !(child instanceof ActionBar));
+    }
+
+    placeContent(x, y, width, height) {
+        const { actionBar } = this;
+        const isShown = actionBar && 'true' !== `${this.actionBarHidden}`;
+        const barHeight = isShown ? actionBar.measure(width).height : 0;
+        actionBar?.desktop.Show(Boolean(isShown));
+        if (isShown) actionBar.place(x, y, width, barHeight);
+        this.content?.place(x, y + barHeight, width, height - barHeight);
+    }
+}
+
+/** Shows a page at a time. The previous ones are kept, hidden. */
+export class Frame extends ContentView {
+    static #current = null;
+
+    #entries = [];
+
+    static topmost() {
+        return Frame.#current;
+    }
+
+    get page() {
+        return this.parent?.page;
+    }
+    get currentEntry() {
+        return this.#entries.at(-1);
+    }
+    get currentPage() {
+        return this.currentEntry?.page;
+    }
+    get backStack() {
+        return this.#entries.slice(0, -1);
+    }
+
+    attach(parent) {
+        Frame.#current = this;
+        super.attach(parent);
+        if (this.defaultPage && !this.currentPage) this.navigate(this.defaultPage);
+    }
+
+    canGoBack() {
+        return 1 < this.#entries.length;
+    }
+
+    /** Shows a page, given the name of its module or { moduleName, create, context, clearHistory }. */
+    navigate(entry) {
+        const options = 'string' === typeof entry ? { moduleName: entry } : entry;
+        const page = Builder.createViewFromEntry(options);
+        const previous = this.currentPage;
+        this.#notifyPages(previous, page, options.context, false);
+        const removed = options.clearHistory ? this.#entries.splice(0) : [];
+        this.#entries.push({ ...options, page });
+        page.navigationContext = options.context;
+        this.addChild(page);
+        this.#show(previous, page, options.context, false);
+        for (const old of removed) this.removeChild(old.page);
+    }
+
+    goBack() {
+        if (!this.canGoBack()) return;
+        const { page: previous } = this.currentEntry;
+        const { page, context } = this.#entries.at(-2);
+        this.#notifyPages(previous, page, context, true);
+        this.#entries.pop();
+        this.#show(previous, page, context, true);
+        this.removeChild(previous);
+    }
+
+    #notifyPages(previous, page, context, isBackNavigation) {
+        previous?.notify({ eventName: Page.navigatingFromEvent, isBackNavigation });
+        page.notify({ eventName: Page.navigatingToEvent, context, isBackNavigation });
+    }
+
+    #show(previous, page, context, isBackNavigation) {
+        this.layoutRoot();
+        page.desktop.Show();
+        previous?.desktop.Hide();
+        previous?.notify({ eventName: Page.navigatedFromEvent, isBackNavigation });
+        page.notify({ eventName: Page.navigatedToEvent, context, isBackNavigation });
+    }
+
+    placeContent(x, y, width, height) {
+        this.currentPage?.place(x, y, width, height);
+    }
+}
+
+defineProperties(ActionItem, {
+    margin: { default: '6 8', affectsLayout: true },
+    verticalAlignment: { default: 'center', affectsLayout: true },
+});
+defineProperties(ActionBar, { title: { apply: (view, title) => view.titleLabel && (view.titleLabel.text = title) } });
+defineProperties(Page, { actionBarHidden: { default: false, affectsLayout: true } });

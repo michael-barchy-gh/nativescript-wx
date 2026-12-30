@@ -1,0 +1,24 @@
+{
+  "name": "nativescript-wx",
+  "version": "0.1.0",
+  "description": "The UI of @nativescript/core for the desktop, based on wxWidgets",
+  "type": "module",
+  "main": "src/index.js",
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.17"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "css-select": "^7.0.0",
+    "css-tree": "^3.2.1",
+    "saxes": "^6.0.0",
+    "wx-node": "file:../wx-node"
+  }
+}
