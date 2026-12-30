@@ -2,6 +2,7 @@ Frame {
     --window-title: Calculator;
     --window-width: 340;
     --window-height: 520;
+    --window-center: true;
     --window-buttons: close;
     --window-resizable: false;
 }

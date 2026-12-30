@@ -2,6 +2,7 @@ Frame {
     --window-title: Clock;
     --window-width: 340;
     --window-height: 180;
+    --window-center: true;
     --window-buttons: close;
     --window-resizable: false;
     --window-transparency: 0.85;

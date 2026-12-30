@@ -55,6 +55,14 @@ class DesktopApplication extends Observable {
             this.notify({ eventName: this.launchEvent });
             this.resetRootView(entry);
             this.#window.Show();
+            if (this.windowOptions.x !== undefined || this.windowOptions.y !== undefined || this.windowOptions.center) {
+                const { x, y, width, height, center } = this.windowOptions;
+                if (center) this.#centre();
+                else if (x !== undefined || y !== undefined) {
+                    const position = this.#window.GetPosition();
+                    this.#window.SetPosition([x ?? position.x, y ?? position.y]);
+                }
+            }
             if (this.windowOptions.draggable) this.#makeDraggable();
             for (const eventName of [this.displayedEvent, this.foregroundEvent, this.resumeEvent]) this.notify({ eventName });
             return true;
@@ -124,6 +132,12 @@ class DesktopApplication extends Observable {
                     transparent = Math.min(1, Math.max(0, parseFloat(value)));
                 } else if ('--window-draggable' === name) {
                     draggable = 'true' === String(value).toLowerCase();
+                } else if ('--window-center' === name) {
+                    style.center = 'true' === String(value).toLowerCase();
+                } else if ('--window-x' === name) {
+                    style.x = parseFloat(value);
+                } else if ('--window-y' === name) {
+                    style.y = parseFloat(value);
                 }
             }
         }
@@ -142,6 +156,12 @@ class DesktopApplication extends Observable {
         style.captionHidden = !caption;
         style.draggable = draggable;
         this.windowOptions = style;
+    }
+
+    /** Centres the window on its screen, when wx-node exposes the method. */
+    #centre() {
+        const centre = this.#window?.Centre ?? this.#window?.Center;
+        if (typeof centre === 'function') centre.call(this.#window);
     }
 
     /** The app is suspended while its window is minimized, and before the end. */
