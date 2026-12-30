@@ -1,0 +1,22 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Bindings" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Nested properties" />
+        <TextField id="name" text="{{ user.name }}" /><TextField text="{{ user.address.city }}" marginTop="4" />
+        <Label id="summary" class="card" text="{{ user.name + ' lives in ' + user.address.city }}" marginTop="8" />
+        <Button text="Replace the user" tap="onReplace" horizontalAlignment="left" />
+        <Label class="title" text="Converters" />
+        <Label id="upper" class="card" text="{{ user.name | upper }}" />
+        <TextField id="price" text="{{ price, price | currency('EUR') }}" updateTextTrigger="focusLost" />
+        <Label class="note" text="{{ 'The model has the number ' + price }}" />
+        <Label class="title" text="Contexts" />
+        <StackLayout class="card" bindingContext="{{ user.address }}">
+            <Label text="{{ 'City: ' + city }}" /><Label text="{{ 'From the page: ' + $parents['Page'].user.name }}" />
+        </StackLayout>
+        <Label class="title" text="Arrays" />
+        <Label id="tags" class="card" text="{{ tags.length + ': ' + tags.join(', ') }}" />
+        <Button text="Add a tag" tap="onAddTag" horizontalAlignment="left" />
+        <Label class="title" text="bind() in the code" />
+        <Slider id="slider" minValue="0" maxValue="10" /><Label id="bound" class="card" />
+    </StackLayout></ScrollView>
+</Page>

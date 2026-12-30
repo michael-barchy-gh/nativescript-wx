@@ -1,0 +1,16 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Web" />
+    <GridLayout rows="auto, auto, *">
+        <GridLayout columns="*, auto" padding="8">
+            <TextField id="address" text="{{ address }}" returnPress="onOpen" />
+            <Button col="1" text="Open" tap="onOpen" marginLeft="8" />
+        </GridLayout>
+        <WrapLayout row="1" padding="0 8">
+            <Button class="button" text="Back" tap="onBack" />
+            <Button class="button" text="Forward" tap="onForward" />
+            <Button class="button" text="Reload" tap="onReload" />
+            <Label id="state" class="log" text="{{ state }}" marginTop="8" />
+        </WrapLayout>
+        <WebView id="web" row="2" src="{{ src }}" loadStarted="onStarted" loadFinished="onFinished" />
+    </GridLayout>
+</Page>

@@ -1,0 +1,15 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Navigation" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Transitions" />
+        <Repeater items="{{ transitions }}">
+            <Repeater.itemsLayout><WrapLayout /></Repeater.itemsLayout>
+            <Repeater.itemTemplate><Button class="button" text="{{ $value }}" tap="onTransition" /></Repeater.itemTemplate>
+        </Repeater>
+        <Label class="title" text="Context" />
+        <TextField id="message" text="{{ message }}" hint="A message for the next page" />
+        <Button id="next" text="Open a page with it" tap="onNext" horizontalAlignment="left" marginTop="8" />
+        <Label class="title" text="Events" />
+        <Label id="events" class="log" text="{{ events }}" />
+    </StackLayout></ScrollView>
+</Page>

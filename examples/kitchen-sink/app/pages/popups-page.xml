@@ -1,0 +1,9 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Popups" />
+    <StackLayout class="content">
+        <Label class="note" text="The root of the app is a RootLayout: it opens views above the pages." />
+        <Button id="open" class="button" text="With a shade cover" tap="onOpenShaded" />
+        <Button class="button" text="Without it" tap="onOpen" />
+        <Button class="button" text="Close all" tap="onCloseAll" />
+    </StackLayout>
+</Page>

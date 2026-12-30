@@ -1,0 +1,13 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Scrolling" />
+    <GridLayout rows="auto, auto, *">
+        <ScrollView id="horizontal" orientation="horizontal" height="70"><StackLayout id="numbers" orientation="horizontal" padding="8" /></ScrollView>
+        <StackLayout row="1" class="content">
+            <Label id="position" class="log" text="{{ position }}" />
+            <WrapLayout marginTop="8">
+                <Button class="button" text="Top" tap="onTop" /><Button class="button" text="Middle" tap="onMiddle" /><Button class="button" text="Bottom" tap="onBottom" />
+            </WrapLayout>
+        </StackLayout>
+        <ScrollView id="vertical" row="2" scroll="onScroll"><StackLayout id="lines" class="content" /></ScrollView>
+    </GridLayout>
+</Page>

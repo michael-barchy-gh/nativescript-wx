@@ -1,0 +1,5 @@
+<StackLayout xmlns="http://schemas.nativescript.org/tns.xsd" class="popup" width="240" horizontalAlignment="center" verticalAlignment="center">
+    <Label class="title" text="A popup" />
+    <Label class="note" text="It is above the page, which still works if there is no shade." />
+    <Button id="close" text="Close" tap="onClose" />
+</StackLayout>

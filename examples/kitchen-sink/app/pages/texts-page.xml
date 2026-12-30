@@ -1,0 +1,24 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Texts" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Styles" />
+        <Label text="Bold, large and coloured" fontWeight="bold" fontSize="22" color="#be123c" />
+        <Label text="Italic serif, underlined" fontStyle="italic" fontFamily="serif" textDecoration="underline" />
+        <Label text="uppercase with spaces" textTransform="uppercase" letterSpacing="0.2" />
+        <Label text="Aligned to the right" textAlignment="right" />
+        <Label class="shadow" text="With a shadow" />
+        <Label class="title" text="Several lines" />
+        <Label class="card" textWrap="true" text="{{ long }}" />
+        <Label class="card" textWrap="true" maxLines="2" text="{{ 'At most two lines. ' + long }}" />
+        <Label class="card" textWrap="true" lineHeight="28" text="{{ 'Larger lines. ' + long }}" />
+        <Label class="title" text="FormattedString" />
+        <Label textWrap="true"><FormattedString>
+            <Span text="A " /><Span text="bold" fontWeight="bold" /><Span text=", a " />
+            <Span text="coloured" color="#be123c" backgroundColor="#fecdd3" /><Span text=" and a " />
+            <Span id="link" text="linked" color="#2563eb" textDecoration="underline" linkTap="onLinkTap" /><Span text=" part." />
+        </FormattedString></Label>
+        <Label id="taps" class="note" text="{{ 'Taps on the link: ' + taps }}" />
+        <Label class="title" text="HtmlView" />
+        <HtmlView html="{{ html }}" />
+    </StackLayout></ScrollView>
+</Page>

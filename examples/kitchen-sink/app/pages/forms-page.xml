@@ -1,0 +1,24 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Forms" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="TextField" />
+        <TextField id="name" hint="Name" text="{{ name }}" returnPress="onReturn" />
+        <Label class="note" text="{{ 'Hello ' + (name || 'you') }}" />
+        <TextField hint="Password" secure="true" text="{{ password }}" />
+        <Label class="note" text="{{ password.length + ' characters' }}" />
+        <TextField hint="Age: only digits" keyboardType="integer" maxLength="3" text="{{ age }}" />
+        <TextField id="code" hint="Code: in upper case" text="{{ code }}" marginTop="8" />
+        <TextField hint="Only updated once left" updateTextTrigger="focusLost" text="{{ late }}" marginTop="8" />
+        <Label class="note" text="{{ 'Value: ' + late }}" />
+        <TextField text="Cannot be changed" editable="false" />
+        <WrapLayout marginTop="8">
+            <Button class="button" text="Focus the name" tap="onFocus" />
+            <Button class="button" text="Select the name" tap="onSelect" />
+        </WrapLayout>
+        <Label class="title" text="TextView" />
+        <TextView hint="Several lines" height="80" text="{{ notes }}" />
+        <Label class="note" text="{{ notes.split('\n').length + ' lines' }}" />
+        <Label class="title" text="Events" />
+        <Label id="event" class="log" text="{{ event }}" />
+    </StackLayout></ScrollView>
+</Page>

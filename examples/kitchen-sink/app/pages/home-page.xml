@@ -1,0 +1,17 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Kitchen Sink" />
+    <GridLayout rows="auto, *">
+        <SearchBar id="search" hint="Search" text="{{ query }}" margin="8" />
+        <ListView id="demos" row="1" items="{{ demos }}" itemTap="onItemTap" itemTemplateSelector="isHeader ? 'header' : 'demo'">
+            <ListView.itemTemplates>
+                <template key="header"><Label class="header" text="{{ title | upper }}" /></template>
+                <template key="demo">
+                    <StackLayout class="demo">
+                        <Label class="demo-title" text="{{ title }}" />
+                        <Label class="demo-text" text="{{ text }}" />
+                    </StackLayout>
+                </template>
+            </ListView.itemTemplates>
+        </ListView>
+    </GridLayout>
+</Page>

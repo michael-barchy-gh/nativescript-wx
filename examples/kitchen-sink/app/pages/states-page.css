@@ -1,0 +1,10 @@
+.press, .custom, .dynamic, .theme, .media { padding: 12; background-color: #e2e8f0; margin-bottom: 8; }
+.press:highlighted { background-color: #2563eb; color: white; }
+.field:focus { background-color: #fef9c3; }
+.action:disabled { color: #94a3b8; }
+.custom:loading { background-color: #f59e0b; }
+.ns-light .theme { background-color: #fef9c3; }
+.ns-dark .theme { background-color: #1e293b; color: white; }
+@media (prefers-color-scheme: dark) {
+    .media { background-color: #334155; color: white; }
+}

@@ -1,0 +1,27 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Controls" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Button" />
+        <WrapLayout>
+            <Button id="button" class="button" text="{{ 'Tapped ' + taps + ' times' }}" tap="{{ onTap }}" />
+            <Button class="button dark" text="Coloured" tap="{{ onTap }}" />
+            <Button class="button" text="Enabled by the switch" isEnabled="{{ isOn }}" />
+        </WrapLayout>
+        <Label class="title" text="Switch" />
+        <GridLayout columns="auto, *">
+            <Switch id="switch" checked="{{ isOn }}" />
+            <Label col="1" marginLeft="8" verticalAlignment="center" text="{{ isOn ? 'On' : 'Off' }}" />
+        </GridLayout>
+        <Label class="title" text="Slider and Progress" />
+        <Slider id="slider" minValue="0" maxValue="100" value="{{ level }}" />
+        <Progress maxValue="100" value="{{ level }}" />
+        <Label class="note" text="{{ Math.round(level) + ' %' }}" />
+        <Label class="title" text="SegmentedBar" />
+        <SegmentedBar id="bar" selectedIndex="{{ segment }}"><SegmentedBar.items>
+            <SegmentedBarItem title="Day" /><SegmentedBarItem title="Week" /><SegmentedBarItem title="Month" />
+        </SegmentedBar.items></SegmentedBar>
+        <Label class="note" text="{{ 'Segment ' + segment }}" />
+        <Label class="title" text="ActivityIndicator" />
+        <ActivityIndicator busy="{{ isOn }}" width="40" height="40" horizontalAlignment="left" />
+    </StackLayout></ScrollView>
+</Page>

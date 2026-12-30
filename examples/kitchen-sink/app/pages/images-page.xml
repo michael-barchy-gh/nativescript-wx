@@ -1,0 +1,22 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Images" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="A file of the app, with each stretch" />
+        <GridLayout columns="*, *, *, *" rows="80, auto">
+            <Image class="frame" src="~/images/globe.png" stretch="aspectFit" /><Label row="1" text="aspectFit" textAlignment="center" />
+            <Image class="frame" col="1" src="~/images/globe.png" stretch="aspectFill" /><Label row="1" col="1" text="aspectFill" textAlignment="center" />
+            <Image class="frame" col="2" src="~/images/globe.png" stretch="fill" /><Label row="1" col="2" text="fill" textAlignment="center" />
+            <Image class="frame" col="3" src="~/images/globe.png" stretch="none" /><Label row="1" col="3" text="none" textAlignment="center" />
+        </GridLayout>
+        <Label class="title" text="A URL" />
+        <Image id="remote" src="{{ url }}" height="120" horizontalAlignment="left" accessibilityLabel="A picture from the Internet" />
+        <Label class="note" text="Nothing is shown without a connection." />
+        <Label class="title" text="base64" />
+        <Image src="{{ data }}" width="60" height="60" horizontalAlignment="left" />
+        <Label class="title" text="ImageSource" />
+        <Image src="{{ source }}" width="60" height="60" horizontalAlignment="left" />
+        <Label class="note" text="{{ 'Size: ' + source.width + ' x ' + source.height }}" />
+        <Button text="Save it in the documents" tap="onSave" horizontalAlignment="left" />
+        <Label id="saved" class="log" text="{{ saved }}" />
+    </StackLayout></ScrollView>
+</Page>

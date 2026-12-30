@@ -1,0 +1,11 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Tabs" />
+    <GridLayout rows="*, auto">
+        <TabView id="tabs" selectedIndex="{{ index }}"><TabView.items>
+            <TabViewItem title="First"><StackLayout class="content"><Label text="The first tab" /><Button text="Go to the last one" tap="onLast" horizontalAlignment="left" marginTop="8" /></StackLayout></TabViewItem>
+            <TabViewItem title="Second"><ListView items="{{ items }}" /></TabViewItem>
+            <TabViewItem title="{{ title }}"><StackLayout class="content"><Label text="The title of this tab" /><TextField text="{{ title }}" /></StackLayout></TabViewItem>
+        </TabView.items></TabView>
+        <Label row="1" class="note" margin="8" text="{{ 'Selected: ' + index }}" />
+    </GridLayout>
+</Page>

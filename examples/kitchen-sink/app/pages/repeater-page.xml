@@ -1,0 +1,13 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Repeater" />
+    <ScrollView><StackLayout class="content">
+        <Label class="note" text="A Repeater creates a view for each item, in the layout of your choice." />
+        <Repeater id="repeater" items="{{ colors }}">
+            <Repeater.itemsLayout><WrapLayout /></Repeater.itemsLayout>
+            <Repeater.itemTemplate>
+                <StackLayout width="90" margin="4"><StackLayout height="50" backgroundColor="{{ value }}" /><Label text="{{ name }}" textAlignment="center" /></StackLayout>
+            </Repeater.itemTemplate>
+        </Repeater>
+        <Button text="Add a color" tap="onAdd" horizontalAlignment="left" />
+    </StackLayout></ScrollView>
+</Page>

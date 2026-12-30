@@ -1,0 +1,14 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Dialogs" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Dialogs" />
+        <WrapLayout>
+            <Button id="alert" class="button" text="alert" tap="onAlert" /><Button class="button" text="confirm" tap="onConfirm" /><Button class="button" text="prompt" tap="onPrompt" />
+            <Button class="button" text="login" tap="onLogin" /><Button class="button" text="action" tap="onAction" />
+        </WrapLayout>
+        <Label class="title" text="Modal pages" />
+        <WrapLayout><Button id="modal" class="button" text="showModal" tap="onModal" /><Button class="button" text="In full screen" tap="onFullscreen" /></WrapLayout>
+        <Label class="title" text="Result" />
+        <Label id="result" class="log" text="{{ result }}" />
+    </StackLayout></ScrollView>
+</Page>

@@ -1,0 +1,14 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Pickers" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="DatePicker" />
+        <DatePicker id="date" date="{{ date }}" minDate="2020-01-01" maxDate="2035-12-31" />
+        <Label class="note" text="{{ date.toDateString() }}" />
+        <Label class="title" text="TimePicker" />
+        <TimePicker hour="{{ hour }}" minute="{{ minute }}" />
+        <Label class="note" text="{{ hour + ' h ' + minute }}" />
+        <Label class="title" text="ListPicker" />
+        <ListPicker id="list" items="{{ cities }}" textField="name" valueField="id" selectedIndex="{{ index }}" height="110" />
+        <Label id="city" class="note" text="{{ cities[index].name + ', in ' + cities[index].country }}" />
+    </StackLayout></ScrollView>
+</Page>

@@ -1,0 +1,18 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Storage" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="ApplicationSettings" />
+        <Label id="launches" class="card" text="{{ 'This page was opened ' + visits + ' times, even before this run' }}" />
+        <Button text="Forget it" tap="onForget" horizontalAlignment="left" />
+        <Label class="title" text="Files" />
+        <TextView id="note" text="{{ note }}" height="70" hint="A note" />
+        <WrapLayout marginTop="8">
+            <Button id="save" class="button" text="Save" tap="onSave" /><Button class="button" text="Read" tap="onRead" /><Button class="button" text="Delete" tap="onDelete" />
+        </WrapLayout>
+        <Label id="state" class="log" text="{{ state }}" />
+        <Label class="title" text="knownFolders" />
+        <Label class="log" text="{{ 'documents: ' + documents }}" /><Label class="log" text="{{ 'temp: ' + temp }}" /><Label class="log" text="{{ 'app: ' + app }}" />
+        <Label class="title" text="Files of the documents" />
+        <Repeater items="{{ files }}" />
+    </StackLayout></ScrollView>
+</Page>

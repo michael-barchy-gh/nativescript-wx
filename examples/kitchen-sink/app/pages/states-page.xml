@@ -1,0 +1,20 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="States and themes" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="States" />
+        <Label class="press" text="Press me: :highlighted" />
+        <TextField class="field" hint="Click here: :focus" />
+        <Button class="action" text="Disabled if the switch is off" isEnabled="{{ isOn }}" />
+        <Switch checked="{{ isOn }}" />
+        <Label class="title" text="addPseudoClass()" />
+        <Label id="loading" class="custom" text="A state of the app" />
+        <Button text="Change it" tap="onToggle" horizontalAlignment="left" />
+        <Label class="title" text="addCss()" />
+        <StackLayout id="dynamic"><Label class="dynamic" text="Styles can be added to a view" /></StackLayout>
+        <Button text="Add" tap="onAddCss" horizontalAlignment="left" />
+        <Label class="title" text="Themes" />
+        <Label id="theme" class="theme" text="{{ 'The theme is ' + theme }}" />
+        <Label class="media" text="With a media query" />
+        <Button text="Change it" tap="onTheme" horizontalAlignment="left" />
+    </StackLayout></ScrollView>
+</Page>

@@ -1,0 +1,18 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Borders and backgrounds" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Borders" />
+        <Label class="sample rounded" text="One radius" />
+        <Label class="sample sides" text="A width and a color for each side" />
+        <Label class="sample corners" text="Only two rounded corners" />
+        <Label class="title" text="Gradients" />
+        <Label class="sample horizontal" text="to right" />
+        <Label class="sample angle" text="45deg, with a radius" />
+        <StackLayout class="sample stack"><Label text="The gradient is seen behind this text" /><Label class="glass" text="and behind a translucent view" /></StackLayout>
+        <Label class="title" text="Images" />
+        <StackLayout class="sample repeated" /><StackLayout class="sample centered" />
+        <Label class="title" text="Shadows" />
+        <StackLayout class="sample soft"><Label text="Blurred" /></StackLayout>
+        <StackLayout class="sample hard"><Label text="Two shadows, without blur" /></StackLayout>
+    </StackLayout></ScrollView>
+</Page>

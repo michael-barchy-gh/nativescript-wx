@@ -1,0 +1,21 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="System" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Device and Screen" />
+        <Label id="device" class="log" text="{{ device }}" />
+        <Label class="title" text="A view" />
+        <Label id="view" class="card" text="Where is this label?" tap="onLocate" />
+        <Label id="location" class="log" text="{{ location }}" />
+        <Label class="title" text="Utils" />
+        <WrapLayout>
+            <Button class="button" text="Open a page of the web" tap="onOpenUrl" /><Button id="copy" class="button" text="Copy the text above" tap="onCopy" />
+            <Button id="debounced" class="button" text="debounce: tap quickly" tap="onDebounced" />
+        </WrapLayout>
+        <Label id="calls" class="note" text="{{ taps + ' taps, ' + calls + ' calls' }}" />
+        <Label class="title" text="Trace" />
+        <Button text="Write in the console" tap="onTrace" horizontalAlignment="left" />
+        <Label class="title" text="Events of the app" />
+        <Label class="note" text="Minimize the window to see more of them." />
+        <Repeater id="events" items="{{ events }}" />
+    </StackLayout></ScrollView>
+</Page>

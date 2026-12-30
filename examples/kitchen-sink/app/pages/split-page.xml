@@ -1,0 +1,12 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Columns" />
+    <GridLayout rows="auto, *">
+        <WrapLayout class="content">
+            <Button class="button" text="Hide the first" tap="onHide" /><Button class="button" text="Show the first" tap="onShow" />
+        </WrapLayout>
+        <SplitView id="split" row="1" preferredPrimaryColumnWidthFraction="0.35">
+            <ListView splitRole="primary" items="{{ items }}" itemTap="onItemTap" />
+            <StackLayout splitRole="secondary" class="content"><Label id="selected" class="title" text="{{ selected }}" /><Label class="note" text="Drag the line between the columns." /></StackLayout>
+        </SplitView>
+    </GridLayout>
+</Page>

@@ -1,0 +1,41 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Layouts" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="StackLayout" />
+        <StackLayout class="card" orientation="horizontal"><Label class="box" text="One" /><Label class="box dark" text="Two" /><Label class="box" text="Three" /></StackLayout>
+        <Label class="title" text="GridLayout" />
+        <GridLayout class="card" columns="80, *, 2*" rows="auto, auto">
+            <Label class="box" text="80" /><Label class="box dark" col="1" text="*" /><Label class="box" col="2" text="2*" />
+            <Label class="box dark" row="1" colSpan="3" text="colSpan 3" />
+        </GridLayout>
+        <Label class="title" text="WrapLayout" />
+        <WrapLayout class="card" itemWidth="90">
+            <Label class="box" text="1" /><Label class="box dark" text="2" /><Label class="box" text="3" /><Label class="box dark" text="4" /><Label class="box" text="5" />
+        </WrapLayout>
+        <Label class="title" text="DockLayout" />
+        <DockLayout class="card" height="140" stretchLastChild="true">
+            <Label class="box" dock="top" text="top" /><Label class="box" dock="bottom" text="bottom" />
+            <Label class="box dark" dock="left" text="left" /><Label class="box dark" dock="right" text="right" /><Label class="box" text="last" />
+        </DockLayout>
+        <Label class="title" text="AbsoluteLayout" />
+        <AbsoluteLayout class="card" height="100">
+            <Label class="box" left="0" top="0" text="0, 0" /><Label class="box dark" left="120" top="30" text="120, 30" />
+        </AbsoluteLayout>
+        <Label class="title" text="FlexboxLayout" />
+        <FlexboxLayout class="card" justifyContent="space-between" alignItems="center">
+            <Label class="box" text="Start" /><Label class="box dark" flexGrow="1" text="flexGrow" /><Label class="box" height="50" text="Tall" />
+        </FlexboxLayout>
+        <FlexboxLayout class="card" flexDirection="column-reverse"><Label class="box" text="First, at the bottom" /><Label class="box dark" text="Second" /></FlexboxLayout>
+        <Label class="title" text="Sizes" />
+        <StackLayout class="card">
+            <Label class="box" width="50%" text="width 50%" horizontalAlignment="left" />
+            <Label class="box dark" minWidth="200" text="minWidth 200" horizontalAlignment="center" />
+            <Label class="box" maxWidth="120" text="maxWidth 120" />
+        </StackLayout>
+        <Label class="title" text="ProxyViewContainer" />
+        <StackLayout class="card" orientation="horizontal"><ProxyViewContainer><Label class="box" text="In a" /><Label class="box dark" text="group" /></ProxyViewContainer><Label class="box" text="Outside" /></StackLayout>
+        <Label class="title" text="LiquidGlass" />
+        <Label class="note" text="Its effect is only for iOS." />
+        <LiquidGlassContainer class="card" height="60"><LiquidGlass width="160" height="36"><Label text="Glass" textAlignment="center" /></LiquidGlass></LiquidGlassContainer>
+    </StackLayout></ScrollView>
+</Page>

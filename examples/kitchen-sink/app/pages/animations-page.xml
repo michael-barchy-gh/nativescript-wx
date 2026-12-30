@@ -1,0 +1,18 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Animations" />
+    <GridLayout rows="180, *">
+        <AbsoluteLayout><Label id="box" class="animated" left="20" top="40" width="80" height="80" text="Box" textAlignment="center" /></AbsoluteLayout>
+        <ScrollView row="1"><StackLayout class="content">
+            <Label class="title" text="animate()" />
+            <WrapLayout>
+                <Button id="move" class="button" text="Move" tap="onMove" /><Button class="button" text="Scale" tap="onScale" />
+                <Button class="button" text="Fade" tap="onFade" /><Button class="button" text="Color" tap="onColor" />
+            </WrapLayout>
+            <Label class="title" text="Animation" />
+            <WrapLayout><Button class="button" text="Play a sequence" tap="onSequence" /><Button class="button" text="Cancel" tap="onCancel" /></WrapLayout>
+            <Label class="title" text="@keyframes" />
+            <Button class="button" text="Start or stop" tap="onKeyframes" horizontalAlignment="left" />
+            <Label id="state" class="log" text="{{ state }}" />
+        </StackLayout></ScrollView>
+    </GridLayout>
+</Page>

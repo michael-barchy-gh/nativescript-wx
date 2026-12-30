@@ -1,0 +1,14 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Network" />
+    <ScrollView><StackLayout class="content">
+        <Label class="title" text="Connectivity" />
+        <Label id="connection" class="card" text="{{ 'Connection: ' + connection }}" />
+        <Label class="title" text="Http" />
+        <TextField text="{{ url }}" />
+        <WrapLayout marginTop="8">
+            <Button id="json" class="button" text="getJSON" tap="onJson" /><Button class="button" text="request" tap="onRequest" /><Button class="button" text="getFile" tap="onFile" />
+        </WrapLayout>
+        <ActivityIndicator busy="{{ isBusy }}" visibility="{{ isBusy ? 'visible' : 'collapse' }}" width="30" height="30" />
+        <Label id="answer" class="log" text="{{ answer }}" />
+    </StackLayout></ScrollView>
+</Page>

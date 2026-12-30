@@ -1,0 +1,6 @@
+.animated { background-color: #2563eb; color: white; border-radius: 12; }
+.pulse { animation: pulse 1s ease-in-out infinite alternate; }
+@keyframes pulse {
+    from { background-color: #2563eb; transform: scale(1); }
+    to { background-color: #f43f5e; transform: scale(1.3); }
+}

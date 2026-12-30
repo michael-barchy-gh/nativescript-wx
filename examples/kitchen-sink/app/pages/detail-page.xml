@@ -1,0 +1,14 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Detail">
+        <ActionItem text="Like" tap="onLike" ios.position="right" />
+        <ActionItem text="Share" tap="onShare" ios.position="right" />
+    </ActionBar>
+    <StackLayout class="content" backgroundColor="#dbeafe">
+        <Label id="message" class="title" text="{{ message }}" />
+        <Label class="note" text="{{ 'Transition: ' + transition }}" />
+        <Label class="note" text="{{ 'Likes: ' + likes }}" />
+        <Button id="back" class="button" text="Go back" tap="onBack" />
+        <Button class="button" text="Home, without history" tap="onHome" />
+        <Label class="note" text="The action bar has a button to go back, and two items." />
+    </StackLayout>
+</Page>

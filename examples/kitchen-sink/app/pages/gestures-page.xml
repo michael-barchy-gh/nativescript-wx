@@ -1,0 +1,11 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Gestures" />
+    <GridLayout rows="auto, 220, auto, *">
+        <Label class="note" margin="16 16 0 16" text="Tap, press or drag in the blue area. A drag goes on outside the window." />
+        <GridLayout id="area" row="1" class="area" tap="onGesture" doubleTap="onGesture" longPress="onGesture" swipe="onSwipe" touch="onTouch" pan="onPan">
+            <Label id="target" class="target" text="Drag" textAlignment="center" width="70" height="70" />
+        </GridLayout>
+        <Label id="touch" row="2" class="log" margin="0 16" text="{{ touch }}" />
+        <ListView row="3" items="{{ events }}" />
+    </GridLayout>
+</Page>

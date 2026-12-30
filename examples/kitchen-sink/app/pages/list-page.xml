@@ -1,0 +1,22 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="List" />
+    <GridLayout rows="auto, *">
+        <WrapLayout class="content">
+            <Button id="add" class="button" text="Add" tap="{{ onAdd }}" />
+            <Button class="button" text="Remove the first" tap="{{ onRemove }}" />
+            <Button class="button" text="Go to the end" tap="onEnd" />
+            <Label id="count" class="note" text="{{ items.length + ' items' }}" />
+        </WrapLayout>
+        <ListView id="list" row="1" items="{{ items }}" itemTap="onItemTap" loadMoreItems="{{ onLoadMore }}" itemTemplateSelector="isBig ? 'big' : 'plain'">
+            <ListView.itemTemplates>
+                <template key="plain"><Label text="{{ title }}" padding="12 16" /></template>
+                <template key="big">
+                    <StackLayout class="big">
+                        <Label text="{{ title }}" fontWeight="bold" />
+                        <Label textWrap="true" text="Each row has its own height, and is used again for other items while scrolling." />
+                    </StackLayout>
+                </template>
+            </ListView.itemTemplates>
+        </ListView>
+    </GridLayout>
+</Page>
