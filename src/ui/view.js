@@ -221,6 +221,7 @@ export class View extends Observable {
             const property = this.constructor.properties[name];
             try {
                 if (property) this.styles[name] = property.parse ? property.parse(text) : text;
+                else if ('--' === name.slice(0, 2)) this.styles[name] = text;
             } catch (error) {
                 console.warn(`CSS: ${name} of ${this.constructor.name}: ${error.message}`);
             }

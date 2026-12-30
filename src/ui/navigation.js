@@ -1,4 +1,5 @@
 import { Builder } from '../builder.js';
+import { Application } from '../application.js';
 import { ContentView, GridLayout } from './layouts.js';
 import { defineProperties } from './property.js';
 import { Button, Label } from './text.js';
@@ -117,6 +118,7 @@ export class Frame extends ContentView {
         Frame.#current = this;
         super.attach(parent);
         if (this.defaultPage && !this.currentPage) this.navigate(this.defaultPage);
+        this.#applyWindowOptions();
     }
 
     canGoBack() {
@@ -180,6 +182,29 @@ export class Frame extends ContentView {
     placeContent(x, y, width, height) {
         this.currentPage?.place(x, y, width, height);
         this.#transition?.update();
+    }
+
+    /** Applies window title/size/transparency from CSS custom properties (`--window-*` on Frame). */
+    #applyWindowOptions() {
+        const { styles } = this;
+        const title = styles['--window-title'];
+        const width = styles['--window-width'];
+        const height = styles['--window-height'];
+        const transparency = styles['--window-transparency'];
+        const window = Application.desktop;
+        if (!window || !(title || width || height || undefined !== transparency)) return;
+        if (title) window.SetTitle(title);
+        if (width || height) {
+            const { width: cw, height: ch } = window.GetClientSize();
+            window.SetClientSize([
+                width ? window.FromDIP(parseFloat(width)) : cw,
+                height ? window.FromDIP(parseFloat(height)) : ch,
+            ]);
+        }
+        if (undefined !== transparency) {
+            const alpha = Math.round(Math.min(1, Math.max(0, parseFloat(transparency))) * 255);
+            window.SetTransparent(alpha);
+        }
     }
 }
 

@@ -62,7 +62,7 @@ function parseTransform(text) {
 /** The text of a value, with only the useful spaces. css-tree would write `2 2 #fff` as `2 2#fff`. */
 const readText = ({ value }) => value.replace(/\/\*.*?\*\//gs, '').replace(/\s*,\s*/g, ',').replace(/\(\s+|\s+\)/g, (text) => text.trim()).replace(/\s+/g, ' ').trim();
 
-const toPropertyName = (name) => NAMES[toCamelCase(name)] ?? toCamelCase(name);
+const toPropertyName = (name) => name.startsWith('--') ? name : NAMES[toCamelCase(name)] ?? toCamelCase(name);
 
 /** The values given to the properties of a view by the declarations of a block. */
 function readValues(block) {
