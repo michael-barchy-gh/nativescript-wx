@@ -34,14 +34,14 @@ export class Label extends TextBase {
 
     createNative(parent) {
         if (this.formattedText) return this.#createPanel(parent);
-        const style = wx[ALIGNMENTS[this.textAlignment]] ?? 0;
+        const style = (wx[ALIGNMENTS[this.textAlignment]] ?? 0);
         const label = new wx.wxStaticText(parent, wx.wxID_ANY, '', null, null, style);
         label.SetBackgroundColour(this.backdrop);
         return label;
     }
 
     #createPanel(parent) {
-        const panel = new wx.wxPanel(parent);
+        const panel = new wx.wxPanel(parent, wx.wxID_ANY);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
         panel.Bind(wx.wxEVT_PAINT, () => {
             const dc = new wx.wxAutoBufferedPaintDC(panel);
@@ -108,7 +108,7 @@ export class Label extends TextBase {
 
 export class Button extends TextBase {
     createNative(parent) {
-        return new wx.wxButton(parent);
+        return new wx.wxButton(parent, wx.wxID_ANY);
     }
 
     /** wxEVT_BUTTON is sent for clicks and for the keyboard. */

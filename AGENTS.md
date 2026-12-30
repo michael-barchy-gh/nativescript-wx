@@ -1,63 +1,132 @@
 # nativescript-wx
 
-Use wx-node (project @ ../wx-node) to implement @nativescript-core using wxWidgets to "build" a desktop version of the SAME mobile code
+The UI of `@nativescript/core` for the desktop, written with [wx-node](../wx-node) (wxWidgets).
 
-Concept : build a nativescript app (.ts/.js, xml, css), using rollup and plugins (e.g. ts, node, alias)
-iOS and Android builds work normally, the desktop version is "build" in build/app-name/ using npm run build
-and can be "run" using npm run start (node build/app-name/index.js or app.js)
+## Goal
 
-Use same rules as ../wx-node
+Build a desktop version of a NativeScript app from the SAME code (TypeScript or JavaScript, XML, CSS) as its mobile
+version. The iOS and Android builds work as usual. For the desktop, the app has its own Rollup configuration, made of
+common plugins (typescript, node-resolve, alias, copy):
 
-DO NOT TOUCH ../wx-node project !
+- `npm run build` writes the desktop version in `build/app-name/`
+- `npm run start` runs it with Node: `node build/app-name/app.js`
 
 ## Principles
 
-- This is a plain library, not a Rollup plugin and not a command: apps replace `@nativescript/core` with an alias
-- Only the UI of NativeScript, written directly with wx-node. No code of `@nativescript/core` is copied or patched
-- Add a component when an app needs it, with as little code as possible
+- This is a plain library, added to the dependencies of an app. It is not a Rollup plugin, has no command and no build
+  step: an alias replaces `@nativescript/core` with `nativescript-wx`
+- Only the UI of NativeScript, with the same names of classes, properties and events. No code of `@nativescript/core` is
+  copied or patched
+- As little code as possible: rely on wxWidgets, and leave out what an app rarely needs
+- A wrong call from JS throws an error. It must never crash the process or show a wxWidgets assertion
 
-## Structure
+## Autonomy
 
-| File | Role |
-| --- | --- |
-| `src/index.js` | What replaces `@nativescript/core`. XML elements are looked up here |
-| `src/application.js` | The window of the app |
-| `src/builder.js`, `src/binding.js` | XML to views, `{{ }}` expressions |
-| `src/css.js` | Style sheets: css-tree parses, css-select matches |
-| `src/files.js` | Reads the pages from the folder of the built app |
-| `src/ui/view.js` | Base of the components: properties, styles, layout |
-| `src/ui/property.js` | `defineProperties()`: own value, else style, else parent, else default |
-| `src/ui/*.js` | The components |
-| `examples/hello-world` | A NativeScript app, with its Rollup configuration |
+- NEVER change `../wx-node`: if something is missing there, say so
+- Don't commit or push anything
+- Don't revert without asking
+- Don't start anything without asking
 
-Layouts are computed in JS, in pixels: `measureContent()` gives the size a view wants, `placeContent()` places its
-children. The wxWindow of a view is created by `createNative()` when the view is attached to its parent.
+## Syntax
 
-## Mapping
+The same rules as wx-node:
 
-| NativeScript | wxWidgets |
-| --- | --- |
-| Layouts, `Page`, `Frame`, `ActionBar` | wxPanel |
-| `ScrollView` | wxScrolledWindow |
-| `ListView` | wxRecycledList |
-| `Label`, `Button`, `Image` | wxStaticText, wxButton, wxStaticBitmap |
-| `TextField`, `TextView` | wxTextCtrl |
-| `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator |
-| `TabView`, `SegmentedBar` | wxNotebook, a row of wxToggleButton |
-| `ListPicker`, `SearchBar` | wxListBox, wxSearchCtrl |
-| `DatePicker`, `TimePicker` | wxDatePickerCtrl, wxTimePickerCtrl |
-| `HtmlView`, `WebView` | wxHtmlWindow, wxWebView |
-| `FormattedString` in a `Label` | wxPanel painted in JS: `SetLabelMarkup` does not wrap lines |
-| Dialogs, modal pages | wxDialog, `ShowModalAsync` |
+- Single quotes when possible
+- 4 space indentation
+- Yoda conditions: `0 === count`, `null === window`
+- No comments in code, except to describe a function or its parameters
+- Try to limit files to 400 to 600 lines
 
-## Status
+## Documentation
 
-Tested on Windows only. The iOS and Android builds of the example have not been tried.
-
-Not done: `RootLayout`, `SplitView`, `Placeholder`, `ProxyViewContainer`, `LiquidGlass`, gradients, animations,
-gestures other than `tap`.
+- Update this file and README.md in the same change as the code: mapping, status, commands
+- README.md is for the users of the library, this file is for those who work on it
 
 ## Commands
 
-- `npm test`: opens windows for a few seconds
-- In `examples/hello-world`: `npm run build`, then `npm start`
+| Command | Effect |
+| --- | --- |
+| `npm test` | Opens windows for a few seconds, so it needs a display |
+| `npm run build` in `examples/hello-world` | Builds the desktop version of the example |
+| `npm start` in `examples/hello-world` | Runs it |
+
+## Structure
+
+| File | Content |
+| --- | --- |
+| `src/index.js` | What replaces `@nativescript/core`. The elements of the XML files are looked up here |
+| `src/application.js` | The window of the app, and the open modal pages |
+| `src/files.js` | Reads the pages, styles and scripts in the folder of the built app |
+| `src/builder.js` | XML to views |
+| `src/binding.js` | `{{ }}` expressions |
+| `src/css.js` | Style sheets: css-tree parses them, css-select finds the views |
+| `src/observable.js`, `src/dialogs.js`, `src/device.js` | Observable and ObservableArray, dialogs, Device |
+| `src/ui/view.js` | View, the base of the components: tree, properties, styles, layout |
+| `src/ui/property.js` | `defineProperties()` |
+| `src/ui/items.js` | The `items` of lists and pickers, and their changes |
+| `src/ui/font.js` | Font properties to wxFont |
+| `src/ui/*.js` | The components, by theme |
+| `test/logic.test.js` | Tests without a window |
+| `test/ui.test.js`, `test/components.test.js` | Tests in a window |
+| `examples/hello-world` | A NativeScript app, with its Rollup configuration |
+
+### Life of a view
+
+1. The builder creates the views, without any wxWindow, then the binding context gives them their values
+2. `attach()` finds the styles, creates the wxWindow with `createNative()`, applies the properties, then does the same
+   for the children
+3. `requestLayout()` waits for the end of the current changes, then lays out the whole window. `measureContent()` returns
+   the size that a view would like, `placeContent()` places its children. Everything is in pixels
+4. `detach()` hides the wxWindow, and destroys it later: one of its event handlers may be running
+
+### Adding a component
+
+1. A class extending `View`, or `Container` for a layout, with `createNative(parent)`
+2. `defineProperties(Class, { name: { default, parse, inherited, affectsLayout, apply } })`. `parse` turns a text from
+   XML or CSS into a value, `apply` shows it in the wxWindow
+3. After an action of the user, `setFromNative(name, value)`, which also updates the bindings
+4. An export in `src/index.js`, a test, the mapping below and README.md
+
+## Mapping
+
+| NativeScript | wxWidgets | Notes |
+| --- | --- | --- |
+| Layouts, `ContentView`, `Page`, `Frame`, `ActionBar` | wxPanel | Layout computed in JS, borders painted in JS |
+| `LiquidGlass`, `LiquidGlassContainer` | wxPanel | Without the iOS effect |
+| `ScrollView` | wxScrolledWindow | |
+| `RootLayout` | wxPanel, a wxFrame without borders for each open view | The shade cover is translucent |
+| `SplitView` | wxSplitterWindow, one inside another | |
+| `TabView`, `SegmentedBar` | wxNotebook, a row of wxToggleButton | |
+| `ListView` | wxRecycledList | Its rows are told their height with `SetMinSize` |
+| `Repeater` | wxPanel | |
+| `Label`, `Button` | wxStaticText, wxButton | |
+| `FormattedString` in a `Label` | wxPanel | Painted in JS: `SetLabelMarkup` does not wrap lines |
+| `Image` | wxStaticBitmap | |
+| `TextField`, `TextView`, `SearchBar` | wxTextCtrl, wxSearchCtrl | |
+| `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator | |
+| `ListPicker`, `DatePicker`, `TimePicker` | wxListBox, wxDatePickerCtrl, wxTimePickerCtrl | |
+| `HtmlView`, `WebView` | wxHtmlWindow, wxWebView | |
+| `Placeholder` | The wxWindow made by the app | |
+| `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
+| Dialogs, `showModal` | wxDialog, `ShowModalAsync` | Node keeps running |
+
+## Status
+
+| Platform | Status |
+| --- | --- |
+| Windows x64 | Tests pass, the example works |
+| Linux, macOS | Never tried |
+| iOS and Android builds of the example | Never tried |
+
+Not done: gradients, animations, transitions, gestures other than `tap`.
+
+### What to know about wxWidgets
+
+- Views overlapping in the same parent are not reliable on Windows: wxWidgets leaves out `WS_CLIPSIBLINGS`, so a view
+  which is painted again covers the ones above it, such as a button over a `ListView`. Use a `RootLayout`. A real solution
+  needs a way to set this style in wx-node
+- There, `Raise()` changes the order in a way that looks reversed: do not use it on views, only on windows
+- A child window cannot be translucent: `View.backdrop` gives the colour behind a view
+- Creating wxWindows in a visible one is slow without `Freeze()`: see `View.withoutPainting()`
+- `wxST_NO_AUTORESIZE` keeps an old best size after `SetLabel()`
+- `wxSplitterWindow` ignores its gravity the first time it is resized: `SplitView` computes the width of its last column

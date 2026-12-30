@@ -30,10 +30,10 @@ Node 22.17 or later is needed.
 ## What is available
 
 - **Components**: `ActivityIndicator`, `Button`, `DatePicker`, `HtmlView`, `Image`, `Label`, `ListPicker`, `ListView`,
-  `Progress`, `Repeater`, `SearchBar`, `SegmentedBar`, `Slider`, `Switch`, `TextField`, `TextView`, `TimePicker`,
-  `WebView`, and `FormattedString` with `Span` in a `Label`
-- **Layouts**: `AbsoluteLayout`, `ContentView`, `DockLayout`, `FlexboxLayout`, `GridLayout`, `ScrollView`,
-  `StackLayout`, `WrapLayout`
+  `Placeholder`, `Progress`, `Repeater`, `SearchBar`, `SegmentedBar`, `Slider`, `Switch`, `TextField`, `TextView`,
+  `TimePicker`, `WebView`, and `FormattedString` with `Span` in a `Label`
+- **Layouts**: `AbsoluteLayout`, `ContentView`, `DockLayout`, `FlexboxLayout`, `GridLayout`, `LiquidGlass`,
+  `LiquidGlassContainer`, `ProxyViewContainer`, `RootLayout`, `ScrollView`, `SplitView`, `StackLayout`, `WrapLayout`
 - **Navigation**: `Frame`, `Page`, `ActionBar`, `ActionItem`, `NavigationButton`, `TabView`, `showModal`, `closeModal`
 - **Dialogs**: `alert`, `confirm`, `prompt`, `login`, `action`
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
@@ -51,7 +51,9 @@ A component which is not in this list gives an error when its page is loaded.
 
 ## Limits
 
-- The rows of a `ListView` all have the height of the first one, or `rowHeight`
+- Views placed over one another in a layout may hide each other. Use a `RootLayout` to open a view above the others: it
+  works without the animations
+- `LiquidGlass` has no effect. In a `SplitView`, `splitBehavior` is ignored, and `displayMode` only knows `secondaryOnly`
 - Borders and radius are for layouts, not for native controls. `Label` has no padding
 - No gradients, animations or transitions. A view is hidden if its `opacity` is 0, else opaque
 - A binding follows the properties of its context, not those of the objects inside it. There are no converters

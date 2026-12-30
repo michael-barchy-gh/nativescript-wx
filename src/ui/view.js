@@ -46,6 +46,11 @@ export class View extends Observable {
         this.updateBindings();
     }
 
+    /** The views to place in a layout: the children, or those of a ProxyViewContainer. */
+    get layoutChildren() {
+        return this.children.flatMap((child) => (child.isProxy ? child.layoutChildren : [child]));
+    }
+
     updateBindings() {
         for (const binding of this.bindings) binding.setContext(this.bindingContext);
         for (const child of this.children) if (undefined === child.#context) child.updateBindings();
@@ -68,7 +73,7 @@ export class View extends Observable {
         view.parent = this;
         this.children.splice(index, 0, view);
         view.updateBindings();
-        if (this.desktop) view.attach(this.desktop);
+        if (this.desktop) View.withoutPainting(this.desktop, () => view.attach(this.getNativeParent(view)));
         this.requestLayout();
     }
 
@@ -77,6 +82,16 @@ export class View extends Observable {
         view.detach();
         view.parent = null;
         this.requestLayout();
+    }
+
+    /** Paints once after a change: each new wxWindow would otherwise paint those around it. */
+    static withoutPainting(window, change) {
+        window.Freeze();
+        try {
+            change();
+        } finally {
+            window.Thaw();
+        }
     }
 
     /** Creates the wxWindow of the view and those of its children. */
@@ -89,8 +104,13 @@ export class View extends Observable {
             if (!apply || applyFont === apply || 'className' === name || defaultValue === this[name]) continue;
             apply(this, this[name]);
         }
-        for (const child of this.children) child.attach(this.desktop);
+        for (const child of this.children) child.attach(this.getNativeParent(child));
         this.notify({ eventName: 'loaded' });
+    }
+
+    /** The wxWindow containing the one of a child. */
+    getNativeParent() {
+        return this.desktop;
     }
 
     listenToTaps() {
@@ -263,12 +283,25 @@ export class View extends Observable {
         };
         const [dx, ownWidth] = align(this.horizontalAlignment, this.width, width, size.width, left, right);
         const [dy, ownHeight] = align(this.verticalAlignment, this.height, height, size.height, top, bottom);
-        this.desktop.SetPosition([Math.round(x + dx), Math.round(y + dy)]);
-        this.desktop.SetSize([Math.round(ownWidth), Math.round(ownHeight)]);
-        this.actualSize = { width: ownWidth, height: ownHeight };
-        const [padTop, padRight, padBottom, padLeft] = this.insets;
-        const inner = [ownWidth - padLeft - padRight, ownHeight - padTop - padBottom].map((length) => Math.max(0, length));
-        this.placeContent(padLeft, padTop, ...inner);
+        const position = [Math.round(x + dx), Math.round(y + dy)];
+        const extent = [Math.round(ownWidth), Math.round(ownHeight)];
+        this.desktop.SetPosition(position);
+        this.desktop.SetSize(extent);
+        this.bounds = { x: position[0], y: position[1], width: extent[0], height: extent[1] };
+        this.#placeInside(ownWidth, ownHeight);
+    }
+
+    /** Places the content of a view whose wxWindow already has its size, given by the one of its parent. */
+    fill() {
+        if (!this.desktop) return;
+        const { width, height } = this.desktop.GetSize();
+        this.#placeInside(width, height);
+    }
+
+    #placeInside(width, height) {
+        this.actualSize = { width, height };
+        const [top, right, bottom, left] = this.insets;
+        this.placeContent(left, top, Math.max(0, width - left - right), Math.max(0, height - top - bottom));
     }
 
     getActualSize() {
@@ -309,6 +342,7 @@ defineProperties(View, {
     col: { default: 0, parse: Number, affectsLayout: true },
     rowSpan: { default: 1, parse: Number, affectsLayout: true },
     colSpan: { default: 1, parse: Number, affectsLayout: true },
+    splitRole: { affectsLayout: true },
     dock: { default: 'left', affectsLayout: true },
     order: { default: 1, parse: Number, affectsLayout: true },
     flexGrow: { default: 0, parse: Number, affectsLayout: true },

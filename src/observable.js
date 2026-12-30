@@ -56,8 +56,8 @@ export class Observable {
     }
 
     notify(data) {
-        const args = { object: this, ...data };
-        for (const { callback, thisArg } of this.#listeners.get(data.eventName) ?? []) callback.call(thisArg ?? this, args);
+        data.object ??= this;
+        for (const { callback, thisArg } of this.#listeners.get(data.eventName) ?? []) callback.call(thisArg ?? this, data);
     }
 
     notifyPropertyChange(propertyName, value, oldValue) {

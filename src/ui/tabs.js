@@ -110,10 +110,7 @@ export class TabView extends View {
 
     /** The wxNotebook gives their size to the pages. */
     placeContent() {
-        const item = this.children[this.selectedIndex];
-        if (!item?.desktop) return;
-        const { width, height } = item.desktop.GetClientSize();
-        item.placeContent(0, 0, width, height);
+        this.children[this.selectedIndex]?.fill();
     }
 }
 

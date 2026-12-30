@@ -45,7 +45,12 @@ function build(node, handlers) {
     for (const [name, value] of Object.entries(node.attributes)) setAttribute(view, name, value, handlers);
     for (const child of node.children) {
         const [, property] = child.name.split('.');
-        if (property?.endsWith('Template')) view[property] = () => build(child.children[0], handlers);
+        if ('itemTemplates' === property) {
+            view.itemTemplates = child.children.map(({ attributes, children }) => ({
+                key: attributes.key,
+                createView: () => build(children[0], handlers),
+            }));
+        } else if (property?.endsWith('Template')) view[property] = () => build(child.children[0], handlers);
         else if (property) for (const item of child.children) view.addChild(build(item, handlers));
         else view.addChild(build(child, handlers));
     }

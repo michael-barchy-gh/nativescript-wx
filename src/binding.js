@@ -7,7 +7,7 @@ const evaluators = new Map();
 export const getExpression = (text) => EXPRESSION.exec(text)?.[1].trim() ?? null;
 
 /** Evaluates an expression whose names are the properties of the context, or `$value` for the context itself. */
-function evaluate(expression, context) {
+export function evaluate(expression, context) {
     if (!evaluators.has(expression)) {
         evaluators.set(expression, new Function('$context', `with ($context) { return (${expression}); }`));
     }

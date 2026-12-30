@@ -79,7 +79,7 @@ test('ListView only has the visible rows', async () => {
     view.scrollToIndex(500);
     await wait();
     const row = view.children.find(({ desktop }) => 500 === view.desktop.GetRowIndex(desktop));
-    assert.equal(row.text, 'Item 500');
+    assert.equal(row.content.text, 'Item 500');
 });
 
 test('Frame goes to a page and back', async () => {

@@ -1,4 +1,5 @@
 import { ObservableArray } from '../observable.js';
+import { Label } from './text.js';
 
 /** The items shown by a view: an array, an ObservableArray, or an object with `length` and `getItem()`. */
 export class Items {
@@ -40,6 +41,15 @@ export class Items {
         this.#pending = null;
         this.#refresh();
     }
+}
+
+/** The template of the lists without `itemTemplate`: the item itself, as a text. */
+export const createDefaultRow = () => Object.assign(new Label(), { margin: 12, isDefaultRow: true });
+
+/** Shows an item in a view made by a template. */
+export function bindItem(row, item) {
+    row.bindingContext = item;
+    if (row.isDefaultRow) row.text = item;
 }
 
 /** Adds the property `items` to a class of views having `source`, an Items. */

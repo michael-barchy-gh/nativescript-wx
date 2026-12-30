@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import wx from 'wx-node';
-import { Application, Builder, login, ObservableArray } from '../src/index.js';
+import { Application, Builder, getRootLayoutById, login, ObservableArray } from '../src/index.js';
 
 const wait = (delay = 50) => new Promise((resolve) => setTimeout(resolve, delay));
 const size = (view) => Object.values(view.getActualSize()).map(Math.round);
@@ -166,4 +166,73 @@ test('login() returns the texts', async () => {
     const dialog = Application.desktop.GetChildren().find((window) => window instanceof wx.wxDialog);
     wx.wxPostEvent(dialog.GetChildren().find((window) => 'Go' === window.GetLabel()), wx.wxEVT_BUTTON);
     assert.deepEqual(await answer, { result: true, userName: 'ada', password: 'x' });
+});
+
+test('ListView with rows of different heights and templates', async () => {
+    const items = Array.from({ length: 200 }, (_, i) => ({ isHeader: 0 === i % 10, text: 'word '.repeat(1 + (i % 7) * 12) }));
+    const view = await show(
+        `<ListView items="{{ items }}" itemTemplateSelector="isHeader ? 'header' : 'row'"><ListView.itemTemplates>
+            <template key="header"><Label text="Header" fontSize="24" /></template>
+            <template key="row"><StackLayout><Label text="{{ text }}" textWrap="true" margin="4" /></StackLayout></template>
+        </ListView.itemTemplates></ListView>`,
+        { items },
+    );
+    const height = (index) => view.desktop.GetRow(index).GetSize().height;
+    assert.equal(view.desktop.GetRow(0).GetLabel(), 'Header');
+    assert.ok(height(1) < height(3) && height(3) < height(5));
+    let count = 0;
+    view.on('loadMoreItems', () => count++);
+    view.scrollToIndex(199);
+    await wait();
+    assert.equal(count, 1);
+});
+
+test('ProxyViewContainer and Placeholder', async () => {
+    const view = Builder.parse(
+        `<StackLayout><ProxyViewContainer id="proxy"><Label height="20" /><Label height="30" /></ProxyViewContainer>
+        <Placeholder id="custom" creatingView="onCreate" height="40" /></StackLayout>`,
+        { onCreate: (args) => (args.view = new wx.wxCheckBox(args.context, wx.wxID_ANY, 'Mine')) },
+    );
+    Application.resetRootView({ create: () => view });
+    const proxy = view.getViewById('proxy');
+    proxy.addChild(Builder.parse('<Label height="50" />'));
+    await wait();
+    assert.deepEqual(proxy.children.map((child) => position(child)[1]), [0, 20, 50]);
+    const custom = view.getViewById('custom');
+    assert.deepEqual([custom.desktop.GetLabel(), position(custom)[1]], ['Mine', 100]);
+});
+
+test('RootLayout', async () => {
+    const view = await show('<RootLayout id="root" rows="*, *"><Label text="Below" /></RootLayout>');
+    const popup = () => Builder.parse('<StackLayout width="100" height="100" />');
+    const [first, second] = [popup(), popup()];
+    assert.equal(getRootLayoutById('root'), view);
+    await view.open(first, { shadeCover: { color: 'black', opacity: 0.5 } });
+    await view.open(second);
+    await wait();
+    assert.equal(view.getShadeCover().backgroundColor, 'black');
+    assert.deepEqual([size(view.getShadeCover()), size(first)], [[400, 600], [100, 100]]);
+    const origin = view.desktop.ClientToScreen([0, 0]);
+    const place = first.desktop.ClientToScreen([0, 0]);
+    assert.deepEqual([place.x - origin.x, place.y - origin.y].map((value) => Math.round(value / view.toPixels(1))), [150, 250]);
+    await view.bringToFront(first);
+    assert.equal(view.topmost(), first);
+    await assert.rejects(view.open(first), /already/);
+    await view.closeAll();
+    assert.deepEqual([view.topmost(), view.getShadeCover(), view.children.length], [null, null, 1]);
+});
+
+test('SplitView', async () => {
+    const view = await show(`<SplitView preferredPrimaryColumnWidthFraction="0.25" preferredInspectorColumnWidthFraction="0.2">
+        <StackLayout id="a" /><StackLayout id="b"><Label id="label" /></StackLayout><StackLayout id="c" splitRole="inspector" />
+    </SplitView>`);
+    const [a, b, c] = ['a', 'b', 'c'].map((id) => view.getViewById(id));
+    assert.deepEqual([size(a)[0], size(c)[0]].map((width) => Math.round(width / 10)), [10, 8]);
+    assert.equal(size(view.getViewById('label'))[0], size(b)[0]);
+    view.hidePrimary();
+    await wait();
+    assert.deepEqual([a.desktop.IsShown(), 300 < size(b)[0]], [false, true]);
+    view.showPrimary();
+    await wait();
+    assert.ok(a.desktop.IsShown() && 100 === size(a)[0]);
 });

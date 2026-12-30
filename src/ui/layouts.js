@@ -7,7 +7,7 @@ const sum = (values) => values.reduce((total, value) => total + value, 0);
 /** A wxPanel, painting the background and the borders. */
 export class Container extends View {
     createNative(parent) {
-        const panel = new wx.wxPanel(parent);
+        const panel = new wx.wxPanel(parent, wx.wxID_ANY);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
         panel.Bind(wx.wxEVT_PAINT, () => this.paint(panel));
         panel.SetBackgroundColour(this.backdrop);
@@ -33,7 +33,7 @@ export class Container extends View {
     applyBackground() {
         this.desktop.SetBackgroundColour(this.backdrop);
         this.desktop.Refresh();
-        for (const child of this.children) if (child.desktop && !child.backgroundColor) child.applyBackground();
+        for (const child of this.layoutChildren) if (child.desktop && !child.backgroundColor) child.applyBackground();
     }
 }
 
@@ -59,7 +59,7 @@ export class ContentView extends Container {
 export class StackLayout extends Container {
     measureContent(width, height) {
         const isVertical = 'vertical' === this.orientation;
-        const sizes = this.children.map((child) => child.measure(isVertical ? width : Infinity, isVertical ? Infinity : height));
+        const sizes = this.layoutChildren.map((child) => child.measure(isVertical ? width : Infinity, isVertical ? Infinity : height));
         const widths = sizes.map((size) => size.width);
         const heights = sizes.map((size) => size.height);
         return isVertical
@@ -67,7 +67,7 @@ export class StackLayout extends Container {
             : { width: sum(widths), height: Math.max(0, ...heights) };
     }
     placeContent(x, y, width, height) {
-        for (const child of this.children) {
+        for (const child of this.layoutChildren) {
             if ('vertical' === this.orientation) {
                 const size = child.measure(width, Infinity);
                 child.place(x, y, width, size.height);
@@ -87,7 +87,7 @@ export class WrapLayout extends Container {
         let y = 0;
         let lineHeight = 0;
         let usedWidth = 0;
-        for (const child of this.children) {
+        for (const child of this.layoutChildren) {
             const size = child.measure(width);
             if (0 < x && x + size.width > width) {
                 x = 0;
@@ -114,14 +114,14 @@ export class AbsoluteLayout extends Container {
         return { x: child.toPixels(child.left), y: child.toPixels(child.top), ...child.measure() };
     }
     measureContent() {
-        const bounds = this.children.map((child) => this.#getBounds(child));
+        const bounds = this.layoutChildren.map((child) => this.#getBounds(child));
         return {
             width: Math.max(0, ...bounds.map(({ x, width }) => x + width)),
             height: Math.max(0, ...bounds.map(({ y, height }) => y + height)),
         };
     }
     placeContent(left, top) {
-        for (const child of this.children) {
+        for (const child of this.layoutChildren) {
             const { x, y, width, height } = this.#getBounds(child);
             child.place(left + x, top + y, width, height);
         }
@@ -132,7 +132,7 @@ export class AbsoluteLayout extends Container {
 export class DockLayout extends Container {
     measureContent(width, height) {
         let [usedWidth, usedHeight, maxWidth, maxHeight] = [0, 0, 0, 0];
-        for (const child of this.children) {
+        for (const child of this.layoutChildren) {
             const size = child.measure(Math.max(0, width - usedWidth), Math.max(0, height - usedHeight));
             maxWidth = Math.max(maxWidth, usedWidth + size.width);
             maxHeight = Math.max(maxHeight, usedHeight + size.height);
@@ -143,8 +143,8 @@ export class DockLayout extends Container {
     }
 
     placeContent(x, y, width, height) {
-        this.children.forEach((child, i) => {
-            if (this.stretchLastChild && i === this.children.length - 1) {
+        this.layoutChildren.forEach((child, i) => {
+            if (this.stretchLastChild && i === this.layoutChildren.length - 1) {
                 child.place(x, y, width, height);
                 return;
             }
@@ -175,7 +175,7 @@ export class GridLayout extends Container {
     /** Computes the size of the tracks in one direction. */
     #resolve(tracks, available, index, span, measure) {
         const isBounded = Infinity !== available;
-        const cells = this.children.map((child) => {
+        const cells = this.layoutChildren.map((child) => {
             const start = Math.min(child[index], tracks.length - 1);
             return { child, covered: tracks.slice(start, start + child[span]) };
         });
@@ -223,12 +223,16 @@ export class GridLayout extends Container {
 
     placeContent(x, y, width, height) {
         const { columns, rows, offset, extent } = this.#getTracks(width, height);
-        for (const child of this.children) {
+        for (const child of this.layoutChildren) {
             const { row, col, rowSpan, colSpan } = child;
             child.place(x + offset(columns, col), y + offset(rows, row), extent(columns, col, colSpan), extent(rows, row, rowSpan));
         }
     }
 }
+
+/** iOS effects: plain layouts here. */
+export class LiquidGlass extends GridLayout {}
+export class LiquidGlassContainer extends AbsoluteLayout {}
 
 export class ScrollView extends ContentView {
     createNative(parent) {

@@ -24,7 +24,7 @@ export class FlexboxLayout extends Container {
         const isRow = this.#isRow;
         const available = isRow ? width : height;
         const lines = [];
-        const children = this.children.filter(({ visibility }) => !visibility.startsWith('collapse'));
+        const children = this.layoutChildren.filter(({ visibility }) => !visibility.startsWith('collapse'));
         for (const child of children.sort((a, b) => a.order - b.order)) {
             const size = child.measure(width, height);
             const main = isRow ? size.width : size.height;
