@@ -1,0 +1,28 @@
+{
+  "name": "clock",
+  "version": "1.0.0",
+  "private": true,
+  "main": "app/app.ts",
+  "scripts": {
+    "android": "ns run android",
+    "ios": "ns run ios",
+    "build": "rollup -c",
+    "start": "node build/clock/app.js"
+  },
+  "dependencies": {
+    "@nativescript/core": "~9.2.0"
+  },
+  "devDependencies": {
+    "@nativescript/preview-cli": "1.0.15",
+    "@nativescript/types": "~9.2.0",
+    "@nativescript/webpack": "~5.0.25",
+    "@rollup/plugin-alias": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "nativescript": "~9.2.2",
+    "nativescript-wx": "file:../..",
+    "rollup": "^5.2.1",
+    "rollup-plugin-copy": "^3.5.0",
+    "typescript": "~6.0.0"
+  }
+}

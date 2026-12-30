@@ -1,0 +1,20 @@
+Frame {
+    --window-title: Clock;
+    --window-width: 340;
+    --window-height: 180;
+    --window-buttons: close;
+    --window-resizable: false;
+    --window-transparency: 0.85;
+}
+
+Page {
+    background-color: #0a0a2a;
+    color: white;
+}
+
+.time {
+    font-size: 72;
+    font-weight: bold;
+    color: #ffffff;
+    text-align: center;
+}
