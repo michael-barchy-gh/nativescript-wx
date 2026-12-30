@@ -29,11 +29,13 @@ Node 22.17 or later is needed.
 
 ## What is available
 
-- **Components**: `ActivityIndicator`, `Button`, `Image`, `Label`, `ListView`, `Progress`, `Slider`, `Switch`,
-  `TextField`, `TextView`
-- **Layouts**: `AbsoluteLayout`, `ContentView`, `GridLayout`, `ScrollView`, `StackLayout`, `WrapLayout`
-- **Navigation**: `Frame`, `Page`, `ActionBar`, `ActionItem`, `NavigationButton`
-- **Dialogs**: `alert`, `confirm`, `prompt`, `action`
+- **Components**: `ActivityIndicator`, `Button`, `DatePicker`, `HtmlView`, `Image`, `Label`, `ListPicker`, `ListView`,
+  `Progress`, `Repeater`, `SearchBar`, `SegmentedBar`, `Slider`, `Switch`, `TextField`, `TextView`, `TimePicker`,
+  `WebView`, and `FormattedString` with `Span` in a `Label`
+- **Layouts**: `AbsoluteLayout`, `ContentView`, `DockLayout`, `FlexboxLayout`, `GridLayout`, `ScrollView`,
+  `StackLayout`, `WrapLayout`
+- **Navigation**: `Frame`, `Page`, `ActionBar`, `ActionItem`, `NavigationButton`, `TabView`, `showModal`, `closeModal`
+- **Dialogs**: `alert`, `confirm`, `prompt`, `login`, `action`
 - **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
 - **Others**: `Application`, `Builder`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
 
@@ -51,6 +53,9 @@ A component which is not in this list gives an error when its page is loaded.
 
 - The rows of a `ListView` all have the height of the first one, or `rowHeight`
 - Borders and radius are for layouts, not for native controls. `Label` has no padding
-- No gradients, animations, transitions or modal pages. A view is hidden if its `opacity` is 0, else opaque
+- No gradients, animations or transitions. A view is hidden if its `opacity` is 0, else opaque
 - A binding follows the properties of its context, not those of the objects inside it. There are no converters
+- `ListPicker` is a list, not a wheel. `TabView` has no icons, and loads all its tabs at once
+- The `FormattedString` of a `Label` must be there when its page is loaded. In a `Button`, its styles are ignored
+- The links of `HtmlView` do nothing: use `WebView` for real pages. On Linux, `WebView` depends on the build of wx-node
 - CSS states such as `:highlighted` are ignored, and SCSS is not compiled

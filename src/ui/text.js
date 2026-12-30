@@ -1,18 +1,87 @@
 import wx from 'wx-node';
+import { Span } from './formatted-text.js';
 import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
 
 const ALIGNMENTS = { center: 'wxALIGN_CENTRE_HORIZONTAL', right: 'wxALIGN_RIGHT' };
 const TEXT_ALIGNMENTS = { center: 'wxTE_CENTRE', right: 'wxTE_RIGHT' };
 
-export class Label extends View {
+/** Texts that can be made of spans, given as `<FormattedString>` in XML. */
+class TextBase extends View {
+    get formattedText() {
+        return this.children[0];
+    }
+    set formattedText(formattedText) {
+        for (const child of this.children) this.removeChild(child);
+        if (formattedText) this.addChild(formattedText);
+        this.showText();
+    }
+
+    attach(parent) {
+        super.attach(parent);
+        if (this.formattedText) this.showText();
+    }
+
+    get plainText() {
+        return `${this.formattedText ?? this.text ?? ''}`;
+    }
+}
+
+/** A wxStaticText, or a wxPanel painting the spans of `formattedText`, which must be there from the start. */
+export class Label extends TextBase {
     #wrapWidth = 0;
+    #words = [];
 
     createNative(parent) {
+        if (this.formattedText) return this.#createPanel(parent);
         const style = wx[ALIGNMENTS[this.textAlignment]] ?? 0;
         const label = new wx.wxStaticText(parent, wx.wxID_ANY, '', null, null, style);
         label.SetBackgroundColour(this.backdrop);
         return label;
+    }
+
+    #createPanel(parent) {
+        const panel = new wx.wxPanel(parent);
+        panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
+        panel.Bind(wx.wxEVT_PAINT, () => {
+            const dc = new wx.wxAutoBufferedPaintDC(panel);
+            dc.SetBackground(new wx.wxBrush(this.backdrop));
+            dc.Clear();
+            const gc = wx.wxGraphicsContext.Create(dc);
+            for (const { span, font, text, x, y, width, height } of this.#words) {
+                if (span.backgroundColor) {
+                    gc.SetPen(null);
+                    gc.SetBrush(new wx.wxBrush(span.backgroundColor));
+                    gc.DrawRectangle(x, y, width, height);
+                }
+                gc.SetFont(font, span.color ?? 'black');
+                if (text) gc.DrawText(text, x, y);
+            }
+        });
+        return panel;
+    }
+
+    /** Tells the span under the mouse, or else the view. */
+    listenToTaps() {
+        if (!this.formattedText) {
+            super.listenToTaps();
+            return;
+        }
+        this.desktop.Bind(wx.wxEVT_LEFT_UP, (event) => {
+            event.Skip();
+            const { x, y } = event.position;
+            const word = this.#words.find((item) => item.x <= x && item.x + item.width > x && item.y <= y && item.y + item.height > y);
+            if (word?.span.hasListeners(Span.linkTapEvent)) word.span.notify({ eventName: Span.linkTapEvent });
+            else this.raiseTap();
+        });
+    }
+
+    placeContent(x, y, width) {
+        if (!this.formattedText) return;
+        const { words, width: used } = this.formattedText.flow(this.desktop, this.textWrap ? width : Infinity);
+        const offset = Math.max(0, width - used) * ({ center: 0.5, right: 1 }[this.textAlignment] ?? 0);
+        this.#words = words.map((word) => ({ ...word, x: x + offset + word.x, y: y + word.y }));
+        this.desktop.Refresh();
     }
 
     applyBackground() {
@@ -21,20 +90,23 @@ export class Label extends View {
     }
 
     showText(width = 0) {
+        if (this.formattedText) this.requestLayout();
+        if (!this.desktop || this.formattedText) return;
         this.#wrapWidth = width;
-        this.desktop.SetLabel(`${this.text ?? ''}`.replaceAll('&', '&&'));
+        this.desktop.SetLabel(this.plainText.replaceAll('&', '&&'));
         if (width) this.desktop.Wrap(width);
     }
 
-    /** The insets are not used: a wxStaticText has no padding. */
+    /** A wxStaticText has no padding: its insets are only empty room at the right and at the bottom. */
     measureContent(width) {
+        if (this.formattedText) return this.formattedText.flow(this.desktop, this.textWrap ? width : Infinity);
         const wrapWidth = this.textWrap && Infinity !== width ? Math.max(1, Math.floor(width)) : 0;
         if (wrapWidth !== this.#wrapWidth) this.showText(wrapWidth);
         return this.desktop.GetBestSize();
     }
 }
 
-export class Button extends View {
+export class Button extends TextBase {
     createNative(parent) {
         return new wx.wxButton(parent);
     }
@@ -48,8 +120,9 @@ export class Button extends View {
         return [0, 0, 0, 0];
     }
 
+    /** The spans have no style of their own in a wxButton. */
     showText() {
-        this.desktop.SetLabel(`${this.text ?? ''}`.replaceAll('&', '&&'));
+        this.desktop?.SetLabel(this.plainText.replaceAll('&', '&&'));
     }
 }
 

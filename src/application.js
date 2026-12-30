@@ -47,6 +47,14 @@ class DesktopApplication extends Observable {
         this.#rootView.layoutRoot();
     }
 
+    /** The windows of the open modal pages, the last one on top. */
+    modals = [];
+
+    /** The window in which the user is working. */
+    get activeWindow() {
+        return this.modals.at(-1) ?? this.#window;
+    }
+
     /** The wxFrame of the app. */
     get desktop() {
         return this.#window;

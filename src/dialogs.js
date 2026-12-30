@@ -6,21 +6,23 @@ const toOptions = (arg) => (arg && 'object' === typeof arg ? arg : { message: `$
 /**
  * Shows a dialog, while Node keeps running.
  * @param options.buttons [[label, result]]
- * @param options.input text of an input field, if there must be one
- * @returns the result of the button, or undefined, and the text of the field
+ * @param options.inputs [{ value, hint, secure }]
+ * @returns the result of the button, or undefined, and the texts of the fields
  */
-async function show({ title = '', message, buttons, input }) {
-    const dialog = new wx.wxDialog(Application.desktop, wx.wxID_ANY, title);
+async function show({ title = '', message, buttons, inputs = [] }) {
+    const dialog = new wx.wxDialog(Application.activeWindow, wx.wxID_ANY, title);
     const margin = dialog.FromDIP(12);
     const sizer = new wx.wxBoxSizer(wx.wxVERTICAL);
     const row = new wx.wxBoxSizer(wx.wxHORIZONTAL);
     let result;
-    let field;
     if (message) sizer.Add(new wx.wxStaticText(dialog, wx.wxID_ANY, message), 0, wx.wxALL, margin);
-    if (undefined !== input) {
-        field = new wx.wxTextCtrl(dialog, wx.wxID_ANY, input, null, [dialog.FromDIP(280), -1]);
-        sizer.Add(field, 0, wx.wxEXPAND | wx.wxLEFT | wx.wxRIGHT, margin);
-    }
+    const fields = inputs.map(({ value = '', hint = '', secure }) => {
+        const size = [dialog.FromDIP(280), -1];
+        const field = new wx.wxTextCtrl(dialog, wx.wxID_ANY, value, null, size, secure ? wx.wxTE_PASSWORD : 0);
+        field.SetHint(hint);
+        sizer.Add(field, 0, wx.wxEXPAND | wx.wxLEFT | wx.wxRIGHT | wx.wxTOP, margin);
+        return field;
+    });
     for (const [label, value] of buttons) {
         const button = new wx.wxButton(dialog, wx.wxID_ANY, label);
         button.Bind(wx.wxEVT_BUTTON, () => {
@@ -34,9 +36,9 @@ async function show({ title = '', message, buttons, input }) {
     sizer.Fit(dialog);
     dialog.Centre();
     await dialog.ShowModalAsync();
-    const text = field?.GetValue();
+    const texts = fields.map((field) => field.GetValue());
     dialog.Destroy();
-    return { result, text };
+    return { result, texts };
 }
 
 const getButtons = ({ okButtonText = 'OK', cancelButtonText = 'Cancel', neutralButtonText }) => [
@@ -57,8 +59,19 @@ export async function confirm(arg) {
 
 export async function prompt(arg, defaultText = '') {
     const options = { defaultText, ...toOptions(arg) };
-    const { result, text } = await show({ ...options, input: options.defaultText, buttons: getButtons(options) });
-    return { result: Boolean(result), text };
+    const inputs = [{ value: options.defaultText, secure: 'password' === options.inputType }];
+    const { result, texts } = await show({ ...options, inputs, buttons: getButtons(options) });
+    return { result: Boolean(result), text: texts[0] };
+}
+
+export async function login(arg, userName, password) {
+    const options = { userName, password, ...toOptions(arg) };
+    const inputs = [
+        { value: options.userName, hint: options.userNameHint },
+        { value: options.password, hint: options.passwordHint, secure: true },
+    ];
+    const { result, texts } = await show({ ...options, inputs, buttons: getButtons(options) });
+    return { result: Boolean(result), userName: texts[0], password: texts[1] };
 }
 
 /** Returns the chosen action, or the text of the cancel button. */
@@ -69,4 +82,4 @@ export async function action(arg, cancelButtonText = 'Cancel', actions = []) {
     return result ?? options.cancelButtonText;
 }
 
-export const Dialogs = { alert, confirm, prompt, action };
+export const Dialogs = { alert, confirm, prompt, login, action };

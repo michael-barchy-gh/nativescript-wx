@@ -1,11 +1,11 @@
 import wx from 'wx-node';
-import { defineProperties } from './property.js';
+import { defineProperties, toBoolean } from './property.js';
 import { View } from './view.js';
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 /** A wxPanel, painting the background and the borders. */
-class Container extends View {
+export class Container extends View {
     createNative(parent) {
         const panel = new wx.wxPanel(parent);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
@@ -128,6 +128,40 @@ export class AbsoluteLayout extends Container {
     }
 }
 
+/** Each child takes a side of the remaining room, and the last one takes all of it. */
+export class DockLayout extends Container {
+    measureContent(width, height) {
+        let [usedWidth, usedHeight, maxWidth, maxHeight] = [0, 0, 0, 0];
+        for (const child of this.children) {
+            const size = child.measure(Math.max(0, width - usedWidth), Math.max(0, height - usedHeight));
+            maxWidth = Math.max(maxWidth, usedWidth + size.width);
+            maxHeight = Math.max(maxHeight, usedHeight + size.height);
+            if (['left', 'right'].includes(child.dock)) usedWidth += size.width;
+            else usedHeight += size.height;
+        }
+        return { width: maxWidth, height: maxHeight };
+    }
+
+    placeContent(x, y, width, height) {
+        this.children.forEach((child, i) => {
+            if (this.stretchLastChild && i === this.children.length - 1) {
+                child.place(x, y, width, height);
+                return;
+            }
+            const size = child.measure(width, height);
+            const isHorizontal = ['left', 'right'].includes(child.dock);
+            const used = isHorizontal ? Math.min(size.width, width) : Math.min(size.height, height);
+            const left = 'right' === child.dock ? x + width - used : x;
+            const top = 'bottom' === child.dock ? y + height - used : y;
+            child.place(left, top, isHorizontal ? used : width, isHorizontal ? height : used);
+            if (isHorizontal) width -= used;
+            else height -= used;
+            if ('left' === child.dock) x += used;
+            if ('top' === child.dock) y += used;
+        });
+    }
+}
+
 /** Rows and columns can be `auto`, a number of DIPs, or a share of the remaining room such as `*` or `2*`. */
 export class GridLayout extends Container {
     #parseTracks(text) {
@@ -220,6 +254,7 @@ export class ScrollView extends ContentView {
     }
 }
 
+defineProperties(DockLayout, { stretchLastChild: { default: true, parse: toBoolean, affectsLayout: true } });
 defineProperties(StackLayout, { orientation: { default: 'vertical', affectsLayout: true } });
 defineProperties(ScrollView, { orientation: { default: 'vertical', affectsLayout: true } });
 defineProperties(GridLayout, { rows: { affectsLayout: true }, columns: { affectsLayout: true } });

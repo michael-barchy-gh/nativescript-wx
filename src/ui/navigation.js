@@ -63,12 +63,21 @@ export class Page extends ContentView {
     get content() {
         return this.children.find((child) => !(child instanceof ActionBar));
     }
+    get #isBarShown() {
+        return Boolean(this.actionBar) && 'true' !== `${this.actionBarHidden}`;
+    }
+
+    measureContent(width, height) {
+        const barHeight = this.#isBarShown ? this.actionBar.measure(width).height : 0;
+        const size = this.content?.measure(width, Math.max(0, height - barHeight)) ?? { width: 0, height: 0 };
+        return { width: size.width, height: size.height + barHeight };
+    }
 
     placeContent(x, y, width, height) {
         const { actionBar } = this;
-        const isShown = actionBar && 'true' !== `${this.actionBarHidden}`;
+        const isShown = this.#isBarShown;
         const barHeight = isShown ? actionBar.measure(width).height : 0;
-        actionBar?.desktop.Show(Boolean(isShown));
+        actionBar?.desktop.Show(isShown);
         if (isShown) actionBar.place(x, y, width, barHeight);
         this.content?.place(x, y + barHeight, width, height - barHeight);
     }

@@ -43,14 +43,19 @@ children. The wxWindow of a view is created by `createNative()` when the view is
 | `Label`, `Button`, `Image` | wxStaticText, wxButton, wxStaticBitmap |
 | `TextField`, `TextView` | wxTextCtrl |
 | `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator |
-| Dialogs | wxDialog, `ShowModalAsync` |
+| `TabView`, `SegmentedBar` | wxNotebook, a row of wxToggleButton |
+| `ListPicker`, `SearchBar` | wxListBox, wxSearchCtrl |
+| `DatePicker`, `TimePicker` | wxDatePickerCtrl, wxTimePickerCtrl |
+| `HtmlView`, `WebView` | wxHtmlWindow, wxWebView |
+| `FormattedString` in a `Label` | wxPanel painted in JS: `SetLabelMarkup` does not wrap lines |
+| Dialogs, modal pages | wxDialog, `ShowModalAsync` |
 
 ## Status
 
 Tested on Windows only. The iOS and Android builds of the example have not been tried.
 
-Not done: `DockLayout`, `FlexboxLayout`, `TabView`, `WebView`, `HtmlView`, `SearchBar`, `SegmentedBar`, `ListPicker`,
-`DatePicker`, `TimePicker`, `FormattedString`, modal pages, animations, gestures other than `tap`.
+Not done: `RootLayout`, `SplitView`, `Placeholder`, `ProxyViewContainer`, `LiquidGlass`, gradients, animations,
+gestures other than `tap`.
 
 ## Commands
 

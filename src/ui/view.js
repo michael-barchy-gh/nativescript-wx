@@ -309,6 +309,11 @@ defineProperties(View, {
     col: { default: 0, parse: Number, affectsLayout: true },
     rowSpan: { default: 1, parse: Number, affectsLayout: true },
     colSpan: { default: 1, parse: Number, affectsLayout: true },
+    dock: { default: 'left', affectsLayout: true },
+    order: { default: 1, parse: Number, affectsLayout: true },
+    flexGrow: { default: 0, parse: Number, affectsLayout: true },
+    flexShrink: { default: 1, parse: Number, affectsLayout: true },
+    alignSelf: { default: 'auto', affectsLayout: true },
     left: text,
     top: text,
     horizontalAlignment: { default: 'stretch', affectsLayout: true },
@@ -325,6 +330,7 @@ defineProperties(View, {
     fontSize: { default: 14, inherited: true, parse: parseFloat, affectsLayout: true, apply: applyFont },
     fontWeight: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
     fontStyle: { default: 'normal', inherited: true, affectsLayout: true, apply: applyFont },
+    textDecoration: { default: 'none', inherited: true, affectsLayout: true, apply: applyFont },
 });
 
 Object.assign(View.prototype, {

@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import wx from 'wx-node';
+import { Application, Builder, login, ObservableArray } from '../src/index.js';
+
+const wait = (delay = 50) => new Promise((resolve) => setTimeout(resolve, delay));
+const size = (view) => Object.values(view.getActualSize()).map(Math.round);
+const position = (view) => Object.values(view.desktop.GetPosition()).map((value) => Math.round(value / view.toPixels(1)));
+
+/** Shows views in the window of the app. */
+async function show(xml, context) {
+    const view = Builder.parse(xml);
+    view.bindingContext = context;
+    Application.resetRootView({ create: () => view });
+    await wait();
+    return view;
+}
+
+before(async () => {
+    Application.run({ create: () => Builder.parse('<StackLayout />') });
+    await wait(500);
+    Application.desktop.SetClientSize([Application.desktop.FromDIP(400), Application.desktop.FromDIP(600)]);
+});
+after(() => Application.desktop.Close());
+
+test('DockLayout', async () => {
+    const view = await show(`<DockLayout>
+        <Label dock="top" height="50" /><Label dock="left" width="80" />
+        <Label dock="bottom" height="30" /><Label dock="right" width="20" /><Label />
+    </DockLayout>`);
+    assert.deepEqual(view.children.map(size), [[400, 50], [80, 550], [320, 30], [20, 520], [300, 520]]);
+    assert.deepEqual(view.children.map(position), [[0, 0], [0, 50], [80, 570], [380, 50], [80, 50]]);
+});
+
+test('FlexboxLayout', async () => {
+    const child = (attributes = '') => `<Label width="100" height="20" ${attributes} />`;
+    const place = async (attributes, children) => {
+        const view = await show(`<FlexboxLayout ${attributes}>${children.join('')}</FlexboxLayout>`);
+        return view.children.map((item) => [...position(item), ...size(item)]);
+    };
+    assert.deepEqual(await place('justifyContent="space-between" alignItems="center"', [child(), child()]), [
+        [0, 290, 100, 20],
+        [300, 290, 100, 20],
+    ]);
+    assert.deepEqual(await place('flexDirection="column" justifyContent="flex-end"', [child(), child()]), [
+        [0, 560, 100, 20],
+        [0, 580, 100, 20],
+    ]);
+    assert.deepEqual(await place('flexWrap="wrap" height="80"', Array(5).fill(child())).then((all) => all[4].slice(0, 2)), [0, 40]);
+    const grown = await show('<FlexboxLayout><Label /><Label flexGrow="1" /></FlexboxLayout>');
+    assert.equal(size(grown.children[0])[0] + size(grown.children[1])[0], 400);
+});
+
+test('TabView', async () => {
+    const changes = [];
+    const view = await show(
+        `<TabView selectedIndex="{{ tab }}"><TabView.items>
+            <TabViewItem title="First"><Label id="one" text="One" /></TabViewItem>
+            <TabViewItem title="{{ title }}"><Label id="two" text="Two" /></TabViewItem>
+        </TabView.items></TabView>`,
+        { tab: 1, title: 'Second' },
+    );
+    view.on('selectedIndexChanged', ({ oldIndex, newIndex }) => changes.push([oldIndex, newIndex]));
+    assert.deepEqual([view.desktop.GetSelection(), view.desktop.GetPageText(1)], [1, 'Second']);
+    assert.ok(300 < size(view.getViewById('two'))[0]);
+    view.desktop.SetSelection(0);
+    await wait();
+    assert.deepEqual([view.selectedIndex, view.bindingContext.tab, changes], [0, 0, [[1, 0]]]);
+    assert.ok(300 < size(view.getViewById('one'))[0]);
+    view.removeChild(view.children[1]);
+    assert.equal(view.desktop.GetPageCount(), 1);
+});
+
+test('SegmentedBar', async () => {
+    const view = await show(`<StackLayout><SegmentedBar id="bar" selectedIndex="1"><SegmentedBar.items>
+        <SegmentedBarItem title="One" /><SegmentedBarItem title="Two" /></SegmentedBar.items></SegmentedBar></StackLayout>`);
+    const bar = view.getViewById('bar');
+    const values = () => bar.items.map((item) => item.desktop.GetValue());
+    assert.deepEqual(values(), [false, true]);
+    wx.wxPostEvent(bar.items[0].desktop, wx.wxEVT_TOGGLEBUTTON);
+    await wait();
+    assert.deepEqual([bar.selectedIndex, values()], [0, [true, false]]);
+    assert.deepEqual(bar.items.map((item) => size(item)[0]), [200, 200]);
+});
+
+test('Pickers', async () => {
+    const cities = new ObservableArray([{ id: 1, name: 'Mons' }, { id: 2, name: 'Namur' }]);
+    const view = await show(
+        `<StackLayout>
+            <ListPicker id="city" items="{{ cities }}" textField="name" valueField="id" selectedIndex="1" />
+            <DatePicker id="date" year="2026" month="2" day="3" />
+            <TimePicker id="time" hour="9" minute="30" />
+            <SearchBar id="search" text="{{ query }}" hint="Search" />
+        </StackLayout>`,
+        { cities, query: 'abc' },
+    );
+    const [city, date, time, search] = ['city', 'date', 'time', 'search'].map((id) => view.getViewById(id));
+    assert.deepEqual([city.desktop.GetStringSelection(), city.selectedValue], ['Namur', 2]);
+    cities.push({ id: 3, name: 'Liège' });
+    await wait();
+    assert.deepEqual(city.desktop.GetStrings(), ['Mons', 'Namur', 'Liège']);
+    assert.deepEqual(date.desktop.GetValue(), new Date(2026, 1, 3));
+    assert.deepEqual(time.desktop.GetTime().slice(0, 2), [9, 30]);
+    search.desktop.SetValue('def');
+    assert.equal(view.bindingContext.query, 'def');
+});
+
+test('Repeater', async () => {
+    const items = new ObservableArray(['a', 'b']);
+    const view = await show('<Repeater items="{{ items }}"><Repeater.itemsLayout><WrapLayout /></Repeater.itemsLayout></Repeater>', { items });
+    items.push('c');
+    await wait();
+    assert.deepEqual(view.itemsLayout.children.map(({ text }) => text), ['a', 'b', 'c']);
+    assert.equal(view.itemsLayout.constructor.name, 'WrapLayout');
+});
+
+test('FormattedString', async () => {
+    const view = await show(
+        `<StackLayout>
+            <Label id="long" textWrap="true"><FormattedString><Span text="{{ name }}" fontWeight="bold" /><Span text="${' word'.repeat(100)}" /></FormattedString></Label>
+            <Label id="short"><FormattedString><Span text="word" /></FormattedString></Label>
+            <Button id="button"><FormattedString><Span text="a" /><Span text="b" /></FormattedString></Button>
+        </StackLayout>`,
+        { name: 'Ada' },
+    );
+    const [long, short, button] = ['long', 'short', 'button'].map((id) => view.getViewById(id));
+    assert.match(`${long.formattedText}`, /^Ada word/);
+    assert.ok(size(long)[1] >= 3 * size(short)[1]);
+    assert.equal(button.desktop.GetLabel(), 'ab');
+});
+
+test('HtmlView', async () => {
+    const view = await show(`<StackLayout><HtmlView id="html" /></StackLayout>`);
+    const html = view.getViewById('html');
+    html.html = '<h1>Title</h1><p>Text</p>';
+    await wait();
+    assert.match(html.desktop.ToText(), /Title\s+Text/);
+    assert.ok(40 < size(html)[1] && 300 > size(html)[1]);
+});
+
+test('WebView', { skip: !wx.native.wxWebView_new && 'built without wxWebView', timeout: 25000 }, async () => {
+    const view = await show('<WebView />');
+    const loaded = new Promise((resolve) => view.on('loadFinished', resolve));
+    view.src = '<p id="p">Hello</p>';
+    assert.equal((await loaded).error, undefined);
+    assert.equal(await view.desktop.RunScriptAsync('document.getElementById("p").textContent'), 'Hello');
+});
+
+test('Modal pages', async () => {
+    const view = await show('<StackLayout><Label /></StackLayout>');
+    const events = [];
+    const modal = Builder.parse('<Page><StackLayout><Button id="close" text="Close" /></StackLayout></Page>');
+    modal.on('shownModally', ({ context }) => events.push(context));
+    view.showModal(modal, { context: 'in', closeCallback: (result) => events.push(result) });
+    await wait();
+    assert.equal(Application.modals.length, 1);
+    assert.ok(0 < size(modal.getViewById('close'))[1]);
+    modal.getViewById('close').closeModal('out');
+    await wait();
+    assert.deepEqual([events, Application.modals.length, Application.desktop.IsEnabled()], [['in', 'out'], 0, true]);
+});
+
+test('login() returns the texts', async () => {
+    const answer = login({ message: 'Who?', userName: 'ada', password: 'x', okButtonText: 'Go' });
+    await wait();
+    const dialog = Application.desktop.GetChildren().find((window) => window instanceof wx.wxDialog);
+    wx.wxPostEvent(dialog.GetChildren().find((window) => 'Go' === window.GetLabel()), wx.wxEVT_BUTTON);
+    assert.deepEqual(await answer, { result: true, userName: 'ada', password: 'x' });
+});

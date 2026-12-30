@@ -22,8 +22,8 @@ function loadFiles() {
 }
 
 /** The wxFont for the font properties of a view. */
-export function getFont({ fontFamily = '', fontSize, fontWeight, fontStyle }) {
-    const key = [fontFamily, fontSize, fontWeight, fontStyle].join('|');
+export function getFont({ fontFamily = '', fontSize, fontWeight, fontStyle, textDecoration }) {
+    const key = [fontFamily, fontSize, fontWeight, fontStyle, textDecoration].join('|');
     if (!fonts.has(key)) {
         loadFiles();
         const [name] = fontFamily.split(',').map((family) => family.trim().replace(/^["']|["']$/g, ''));
@@ -32,7 +32,7 @@ export function getFont({ fontFamily = '', fontSize, fontWeight, fontStyle }) {
             wx[FAMILIES[name] ?? 'wxFONTFAMILY_DEFAULT'],
             'italic' === fontStyle ? wx.wxFONTSTYLE_ITALIC : wx.wxFONTSTYLE_NORMAL,
             WEIGHTS[fontWeight] ?? (Number(fontWeight) || WEIGHTS.normal),
-            false,
+            'underline' === textDecoration,
             FAMILIES[name] ? '' : name,
         );
         fonts.set(key, font);

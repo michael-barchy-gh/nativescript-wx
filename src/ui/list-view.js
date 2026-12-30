@@ -1,34 +1,38 @@
 import wx from 'wx-node';
-import { ObservableArray } from '../observable.js';
+import { defineItems, Items } from './items.js';
+import { ContentView, StackLayout } from './layouts.js';
 import { defineProperties } from './property.js';
 import { Label } from './text.js';
 import { View } from './view.js';
+
+/** The template of the lists without `itemTemplate`: the item itself, as a text. */
+const createDefaultRow = () => Object.assign(new Label(), { margin: 12 });
+
+function bindItem(row, item) {
+    row.bindingContext = item;
+    if (row instanceof Label && 0 === row.bindings.length) row.text = item;
+}
 
 /** A wxRecycledList: the rows, all of the same height, are reused while scrolling. */
 export class ListView extends View {
     static itemTapEvent = 'itemTap';
 
-    itemTemplate = () => {
-        const label = new Label();
-        Object.assign(label, { margin: 12, bindingContext: null });
-        return label;
-    };
+    itemTemplate = createDefaultRow;
+    source = new Items(() => this.refresh());
     #rows = new Map();
     #rowHeight = 0;
-    #source = null;
-    #refresh = null;
-
-    /** Refreshes the list once for all the changes made at the same time. */
-    #onChange = () => {
-        this.#refresh ??= setImmediate(() => this.refresh());
-    };
 
     createNative(parent) {
         this.#rowHeight = 0;
         const list = new wx.wxRecycledList(parent, wx.wxID_ANY, null, null, {
             rowHeight: () => this.#getRowHeight(),
             createRow: () => this.#createRow().desktop,
-            bindRow: (native, index) => this.#bindRow(this.#rows.get(native), index),
+            bindRow: (native, index) => {
+                const row = this.#rows.get(native);
+                bindItem(row, this.source.get(index));
+                View.forgetSizes();
+                this.#placeRow(row);
+            },
         });
         list.SetBackgroundColour(this.backdrop);
         return list;
@@ -50,17 +54,6 @@ export class ListView extends View {
         return row;
     }
 
-    #getItem(index) {
-        return this.items.getItem?.(index) ?? this.items[index];
-    }
-
-    #bindRow(row, index) {
-        row.bindingContext = this.#getItem(index);
-        if (row instanceof Label && 0 === row.bindings.length) row.text = this.#getItem(index);
-        View.forgetSizes();
-        this.#placeRow(row);
-    }
-
     #placeRow(row) {
         const { x, y } = row.desktop.GetPosition();
         row.place(x, y, this.desktop.GetClientSize().width, this.#getRowHeight());
@@ -71,8 +64,7 @@ export class ListView extends View {
         if (this.rowHeight) return Math.round(this.toPixels(this.rowHeight));
         if (!this.#rowHeight) {
             const row = this.#createRow();
-            row.bindingContext = this.#getItem(0);
-            if (row instanceof Label && 0 === row.bindings.length) row.text = this.#getItem(0);
+            bindItem(row, this.source.get(0));
             this.#rowHeight = Math.max(1, Math.ceil(row.measure(this.desktop.GetClientSize().width || Infinity).height));
             this.children = this.children.filter((child) => row !== child);
             this.#rows.delete(row.desktop);
@@ -81,22 +73,13 @@ export class ListView extends View {
         return this.#rowHeight;
     }
 
-    listenTo(items) {
-        this.#source?.off(ObservableArray.changeEvent, this.#onChange);
-        this.#source = items instanceof ObservableArray ? items : null;
-        this.#source?.on(ObservableArray.changeEvent, this.#onChange);
-        this.refresh();
-    }
-
     /** Shows the items again. */
     refresh() {
-        clearImmediate(this.#refresh);
-        this.#refresh = null;
-        this.desktop?.SetRowCount(this.items?.length ?? 0);
+        this.desktop?.SetRowCount(this.source.length);
     }
 
     scrollToIndex(index) {
-        if (this.#refresh) this.refresh();
+        this.source.flush();
         this.desktop?.ScrollToRow(index);
     }
 
@@ -108,8 +91,8 @@ export class ListView extends View {
     }
 
     measureContent(width) {
-        const count = this.items?.length ?? 0;
-        return { width: Infinity === width ? 0 : width, height: count ? count * this.#getRowHeight() : 0 };
+        const { length } = this.source;
+        return { width: Infinity === width ? 0 : width, height: length ? length * this.#getRowHeight() : 0 };
     }
 
     placeContent() {
@@ -117,7 +100,46 @@ export class ListView extends View {
     }
 }
 
-defineProperties(ListView, {
-    items: { affectsLayout: true, apply: (view, items) => view.listenTo(items) },
-    rowHeight: { affectsLayout: true },
-});
+/** Creates a view for each item, in a StackLayout or in the layout given by `itemsLayout`. */
+export class Repeater extends ContentView {
+    itemTemplate = createDefaultRow;
+    source = new Items(() => this.refresh());
+
+    constructor() {
+        super();
+        super.addChild(new StackLayout());
+    }
+
+    get itemsLayout() {
+        return this.content;
+    }
+    set itemsLayout(layout) {
+        this.content = layout;
+        this.refresh();
+    }
+
+    /** Called for the layout in `<Repeater.itemsLayout>`. */
+    addChild(layout) {
+        if (0 < this.children.length) this.removeChild(this.content);
+        super.addChild(layout);
+    }
+
+    attach(parent) {
+        this.refresh();
+        super.attach(parent);
+    }
+
+    refresh() {
+        if (!this.content) return;
+        for (const child of [...this.content.children]) this.content.removeChild(child);
+        for (const item of this.source.toArray()) {
+            const view = this.itemTemplate();
+            bindItem(view, item);
+            this.content.addChild(view);
+        }
+    }
+}
+
+defineItems(ListView);
+defineItems(Repeater);
+defineProperties(ListView, { rowHeight: { affectsLayout: true } });
