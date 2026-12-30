@@ -12,18 +12,38 @@ export const transformText = (text, name) => TRANSFORMS[name]?.(text) ?? text;
 
 const getRight = (line) => Math.max(0, ...line.map(({ text, x, width }) => (text.trim() ? x + width : 0)));
 
+/** The sizes of the texts already measured, for each wxFont and number of pixels per DIP. */
+const sizes = new WeakMap();
+const MAX_SIZES = 5000;
+
+/** Creates a function which measures a text: wxWidgets takes about 1 ms for each. */
+function createMeter(window, font) {
+    const scale = window.FromDIP(1000);
+    if (!sizes.has(font)) sizes.set(font, new Map());
+    const known = sizes.get(font);
+    return (text) => {
+        const key = `${scale}|${text}`;
+        if (!known.has(key)) {
+            if (MAX_SIZES <= known.size) known.clear();
+            window.SetFont(font);
+            known.set(key, toSize(window.GetTextExtent(text)));
+        }
+        return known.get(key);
+    };
+}
+
 /** Measures a word. With a space between the letters, each of them is painted alone. */
 function createWord(window, span, text, spacing) {
     const font = getFont(span);
-    window.SetFont(font);
-    if (!spacing) return { span, font, text, glyphs: [{ text, x: 0 }], ...toSize(window.GetTextExtent(text)) };
+    const measure = createMeter(window, font);
+    if (!spacing) return { span, font, text, glyphs: [{ text, x: 0 }], ...measure(text) };
     let width = 0;
     const glyphs = [...text].map((letter) => {
         const x = width;
-        width += window.GetTextExtent(letter).width + spacing;
+        width += measure(letter).width + spacing;
         return { text: letter, x };
     });
-    return { span, font, text, glyphs, width, height: window.GetTextExtent(text).height };
+    return { span, font, text, glyphs, width, height: measure(text).height };
 }
 const toSize = ({ width, height }) => ({ width, height });
 

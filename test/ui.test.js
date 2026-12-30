@@ -47,6 +47,11 @@ test('Layouts place their children', async () => {
     assert.deepEqual(sizes, [[380, 40], [380, 50], [380, 25], [380, 0]]);
 });
 
+test('WrapLayout gives the same size to its children', async () => {
+    const view = await show(`<WrapLayout itemWidth="150" itemHeight="40">${'<Label text="a" />'.repeat(3)}</WrapLayout>`);
+    assert.deepEqual(view.children.map((child) => [...size(child), child.bounds.x, child.bounds.y]), [[150, 40, 0, 0], [150, 40, 150, 0], [150, 40, 0, 40]]);
+});
+
 test('ScrollView gives its content all the height it needs', async () => {
     const view = await show('<ScrollView><StackLayout><Label height="2000" /></StackLayout></ScrollView>');
     assert.equal(size(view.content)[1], 2000);

@@ -34,6 +34,7 @@ test('Gradients and shadows are checked', () => {
 });
 
 test('CSS keeps the negative numbers and the images', () => {
+    assert.equal(parseCss('Label { text-shadow: 2 2 #cbd5e1 /* grey */; }')[0].values.textShadow, '2 2 #cbd5e1');
     const [{ values }] = parseCss('Label { box-shadow: -4 -4 8px -2px blue; margin: 1 -2 -3; background: linear-gradient(45deg, red, blue); animation: a1-2 1s; }');
     assert.deepEqual([values.boxShadow, values.margin, values.animation], ['-4 -4 8px -2px blue', '1 -2 -3', 'a1-2 1s']);
     assert.match(values.backgroundImage, /^linear-gradient\(45deg,\s*red,\s*blue\)$/);

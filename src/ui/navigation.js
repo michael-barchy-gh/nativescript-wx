@@ -134,9 +134,11 @@ export class Frame extends ContentView {
         this.#entries.push({ ...options, page });
         page.navigationContext = options.context;
         this.addChild(page);
-        this.#show(previous, page, options, false, () => {
-            for (const old of removed) this.removeChild(old.page);
-        });
+        View.withoutPainting(this.desktop, () =>
+            this.#show(previous, page, options, false, () => {
+                for (const old of removed) this.removeChild(old.page);
+            }),
+        );
     }
 
     goBack() {
@@ -146,7 +148,9 @@ export class Frame extends ContentView {
         const { page, context } = this.#entries.at(-2);
         this.#notifyPages(previous, page, context, true);
         this.#entries.pop();
-        this.#show(previous, page, { context, transition, animated }, true, () => this.removeChild(previous));
+        View.withoutPainting(this.desktop, () =>
+            this.#show(previous, page, { context, transition, animated }, true, () => this.removeChild(previous)),
+        );
     }
 
     #notifyPages(previous, page, context, isBackNavigation) {
@@ -154,7 +158,9 @@ export class Frame extends ContentView {
         page.notify({ eventName: Page.navigatingToEvent, context, isBackNavigation });
     }
 
+    /** The page is hidden during its layout: Windows would paint it again for each view which moves. */
     #show(previous, page, { context, animated, transition = this.transition }, isBackNavigation, onEnd) {
+        page.desktop.Hide();
         this.layoutRoot();
         page.desktop.Show();
         const end = () => {

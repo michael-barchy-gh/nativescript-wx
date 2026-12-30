@@ -19,8 +19,8 @@ export default {
                 '~': path.resolve('app'),
             },
         }),
-        nodeResolve({ extensions: ['.desktop.ts', '.ts', '.js'] }),
-        typescript({ outDir: output }),
+        nodeResolve({ extensions: ['.ts', '.js'] }),
+        typescript({ outDir: output, compilerOptions: { moduleSuffixes: ['.desktop', ''] } }),
         copy({ targets: [{ src: ['app/**/*', '!app/**/*.ts'], dest: output }], flatten: false, onlyFiles: true }),
     ],
 };

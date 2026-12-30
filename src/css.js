@@ -59,8 +59,8 @@ function parseTransform(text) {
     return values;
 }
 
-/** The text of a value. css-tree writes `-4 -4` as `-4-4`. */
-const readText = (value) => generate(value).replace(/(?<![\w-])[-+]?[\d.]+(?:[a-z]+|%)?(?:[-+][\d.]+(?:[a-z]+|%)?)+/gi, (text) => text.replace(/(?<=[\w%.])(?=[-+])/g, ' '));
+/** The text of a value, with only the useful spaces. css-tree would write `2 2 #fff` as `2 2#fff`. */
+const readText = ({ value }) => value.replace(/\/\*.*?\*\//gs, '').replace(/\s*,\s*/g, ',').replace(/\(\s+|\s+\)/g, (text) => text.trim()).replace(/\s+/g, ' ').trim();
 
 const toPropertyName = (name) => NAMES[toCamelCase(name)] ?? toCamelCase(name);
 
@@ -97,7 +97,7 @@ function readKeyframes(block) {
 export function parseCss(text) {
     const rules = [];
     const isKeyframes = (atrule) => 'keyframes' === atrule?.name;
-    walk(parse(text), function ({ type: nodeType, name, prelude, block }) {
+    walk(parse(text, { parseValue: false }), function ({ type: nodeType, name, prelude, block }) {
         if ('Atrule' === nodeType && isKeyframes({ name })) {
             rules.push({ keyframes: generate(prelude), frames: readKeyframes(block), matches: () => false });
         } else if ('Rule' === nodeType && !isKeyframes(this.atrule)) {

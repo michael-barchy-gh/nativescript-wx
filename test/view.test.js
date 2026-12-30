@@ -68,6 +68,8 @@ test('addCss()', async () => {
     Application.addCss('Label { color: red; font-size: 30; }');
     view.addCss('Label { color: blue; }');
     assert.deepEqual([label.color, label.fontSize], ['blue', 30]);
+    label.addCss('Label { color: green; }');
+    assert.equal(label.color, 'green');
     Application.cssRules = [];
 });
 

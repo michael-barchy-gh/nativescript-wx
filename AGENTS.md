@@ -49,6 +49,7 @@ The same rules as wx-node:
 | `npm test` | Opens windows for a few seconds, so it needs a display |
 | `npm run build` in `examples/hello-world` | Builds the desktop version of the example |
 | `npm start` in `examples/hello-world` | Runs it |
+| The same in `examples/kitchen-sink` | The example with all the features |
 
 ## Structure
 
@@ -86,6 +87,7 @@ The same rules as wx-node:
 | `test/logic.test.js`, `test/binding.test.js`, `test/connectivity.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
 | `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/style.test.js`, `test/effects.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
+| `examples/kitchen-sink` | An app showing all the features: a page for each theme, listed in `app/demos.ts` |
 
 ### Life of a view
 
@@ -102,7 +104,7 @@ The same rules as wx-node:
 2. `defineProperties(Class, { name: { default, parse, inherited, affectsLayout, apply } })`. `parse` turns a text from
    XML or CSS into a value, `apply` shows it in the wxWindow
 3. After an action of the user, `setFromNative(name, value)`, which also updates the bindings
-4. An export in `src/index.js`, a test, the mapping below and README.md
+4. An export in `src/index.js`, a test, a demo in `examples/kitchen-sink`, the mapping below and README.md
 
 ## Mapping
 
@@ -123,7 +125,7 @@ The same rules as wx-node:
 | `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator | |
 | `ListPicker`, `DatePicker`, `TimePicker` | wxListBox, wxDatePickerCtrl, wxTimePickerCtrl | |
 | `HtmlView`, `WebView` | wxHtmlWindow, wxWebView | |
-| `Placeholder` | The wxWindow made by the app | |
+| `Placeholder` | The wxWindow made by the app | With the `wx` exported here: another copy of wx-node refuses our windows |
 | `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
 | Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW`, `CaptureMouse()` | `wxEVT_BUTTON` for the `tap` of a `Button` |
 | Transitions | None, or a translucent wxFrame for `fade` | The pages move side by side: they must not overlap |
@@ -134,9 +136,9 @@ The same rules as wx-node:
 
 | Platform | Status |
 | --- | --- |
-| Windows x64 | Tests pass, the example works |
+| Windows x64 | Tests pass, the examples work |
 | Linux, macOS | Never tried |
-| iOS and Android builds of the example | Never tried |
+| iOS and Android builds of the examples | Never tried |
 
 Not done: `rotate`, the `pinch` and `rotation` gestures.
 
@@ -147,6 +149,7 @@ Not done: `rotate`, the `pinch` and `rotation` gestures.
   needs a way to set this style in wx-node
 - There, `Raise()` changes the order in a way that looks reversed: do not use it on views, only on windows
 - A child window cannot be translucent: `View.backdrop` gives the colour behind a view
+- Moving a visible wxWindow takes up to 30 ms, as its parent is painted again: `Frame` hides a page during its layout
 - Creating wxWindows in a visible one is slow without `Freeze()`: see `View.withoutPainting()`
 - A press captures the mouse if the view has `capturesMouse`: layouts, `Label`, `Image`. The native controls capture it
   themselves: their press is followed through all the views, and is cancelled when the mouse leaves the window

@@ -31,5 +31,6 @@ export { View } from './ui/view.js';
 export { HtmlView, WebView } from './ui/web.js';
 export { Trace } from './trace.js';
 export * as Utils from './utils.js';
+export { default as wx } from 'wx-node';
 import './ui/modal.js';
 import './ui/view-methods.js';

@@ -17,6 +17,7 @@ Then add a `rollup.config.mjs`, as in [examples/hello-world](examples/hello-worl
 - `alias` points `@nativescript/core` to `nativescript-wx`, which stays `external`
 - Each script of the app is an input, so that pages are found by their name
 - The XML, CSS and images are copied next to the scripts
+- `moduleSuffixes` of `typescript` makes the imports use the `.desktop.ts` files
 
 ```json
 "scripts": {
@@ -24,6 +25,8 @@ Then add a `rollup.config.mjs`, as in [examples/hello-world](examples/hello-worl
     "start": "node build/hello-world/app.js"
 }
 ```
+
+[examples/kitchen-sink](examples/kitchen-sink) shows all the features: run `npm install`, `npm run build` and `npm start` there.
 
 Node 22.17 or later is needed.
 
@@ -58,6 +61,8 @@ A component which is not in this list gives an error when its page is loaded.
 
 - `page.desktop.xml` and `page.desktop.css` are used instead of `page.xml` and `page.css`
 - In XML, `<desktop>` and `desktop:text="..."` are for the desktop only. Those for `android` and `ios` are ignored
+- `page.desktop.ts` is used instead of `page.ts` in the imports, thanks to `moduleSuffixes` in the Rollup configuration
+- `import { wx } from 'nativescript-wx'` gives wx-node to these files, for the wxWindow of a `Placeholder`
 - `Application.windowOptions` gives the `title`, `width` and `height` of the window, before `Application.run()`
 
 `Application.windowOptions`, `isDesktop` and the `desktop` property of a view, its wxWindow, do not exist on mobile.

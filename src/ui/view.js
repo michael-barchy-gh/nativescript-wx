@@ -185,10 +185,11 @@ export class View extends Observable {
         this.notifyPropertyChange(name, value, oldValue);
     }
 
+    /** The styles of the app, then those of the page, and those of the closest views: the last one wins. */
     get #rules() {
-        const rules = [...Application.cssRules];
-        for (let view = this; view; view = view.parent) rules.push(...view.cssRules);
-        return rules;
+        const rules = [];
+        for (let view = this; view; view = view.parent) rules.unshift(...view.cssRules);
+        return [...Application.cssRules, ...rules];
     }
 
     /** Starts the CSS animation of the view, if it is not the same as before. */

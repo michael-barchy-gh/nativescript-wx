@@ -83,7 +83,9 @@ export class WrapLayout extends Container {
         let lineHeight = 0;
         let usedWidth = 0;
         for (const child of this.layoutChildren) {
-            const size = child.measure(width);
+            const cell = { width: this.itemWidth && this.toPixels(this.itemWidth), height: this.itemHeight && this.toPixels(this.itemHeight) };
+            const desired = child.measure(cell.width || width, cell.height || undefined);
+            const size = { width: cell.width || desired.width, height: cell.height || desired.height };
             if (0 < x && x + size.width > width) {
                 x = 0;
                 y += lineHeight;
@@ -303,11 +305,17 @@ export class ScrollView extends ContentView {
             this.desktop.SetVirtualSize(extent.map(Math.round));
             const start = this.desktop.GetViewStart();
             this.content.place(-SCROLL_STEP * start.x, -SCROLL_STEP * start.y, ...extent);
+            const room = this.desktop.GetClientSize();
+            if (width === room.width && height === room.height) return;
         }
     }
 }
 
 defineProperties(DockLayout, { stretchLastChild: { default: true, parse: toBoolean, affectsLayout: true } });
+defineProperties(WrapLayout, {
+    itemWidth: { default: 0, parse: Number, affectsLayout: true },
+    itemHeight: { default: 0, parse: Number, affectsLayout: true },
+});
 defineProperties(StackLayout, { orientation: { default: 'vertical', affectsLayout: true } });
 defineProperties(ScrollView, { orientation: { default: 'vertical', affectsLayout: true } });
 defineProperties(GridLayout, { rows: { affectsLayout: true }, columns: { affectsLayout: true } });
