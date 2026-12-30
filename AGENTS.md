@@ -58,10 +58,12 @@ The same rules as wx-node:
 | `src/application.js` | The window of the app, and the open modal pages |
 | `src/files.js` | Reads the pages, styles and scripts in the folder of the built app |
 | `src/builder.js` | XML to views |
-| `src/binding.js` | `{{ }}` expressions |
-| `src/css.js` | Style sheets: css-tree parses them, css-select finds the views |
-| `src/observable.js`, `src/dialogs.js`, `src/device.js` | Observable and ObservableArray, dialogs, Device |
+| `src/binding.js` | `{{ }}` expressions, their converters, and the objects that they follow |
+| `src/trace.js` | Trace |
+| `src/css.js` | Style sheets: css-tree parses them, css-select finds the views. States, such as `:disabled`, are tested here |
+| `src/observable.js`, `src/dialogs.js`, `src/device.js` | Observable and ObservableArray, dialogs, Device and Screen |
 | `src/ui/view.js` | View, the base of the components: tree, properties, styles, layout |
+| `src/ui/view-methods.js` | Methods of View for the apps: locations, `addCss()`, `bind()` |
 | `src/ui/property.js` | `defineProperties()` |
 | `src/ui/items.js` | The `items` of lists and pickers, and their changes |
 | `src/settings.js` | ApplicationSettings, in `~/.app-name/settings.json` |
@@ -74,8 +76,8 @@ The same rules as wx-node:
 | `src/ui/length.js` | Length: `View.toPixels()` turns all lengths into pixels |
 | `src/ui/font.js` | Font properties to wxFont |
 | `src/ui/*.js` | The components, by theme |
-| `test/logic.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
-| `test/ui.test.js`, `test/components.test.js`, `test/motion.test.js` | Tests in a window |
+| `test/logic.test.js`, `test/binding.test.js`, `test/settings.test.js`, `test/http.test.js`, `test/file-system.test.js`, `test/utils.test.js` | Tests without a window |
+| `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 
 ### Life of a view
@@ -116,7 +118,7 @@ The same rules as wx-node:
 | `HtmlView`, `WebView` | wxHtmlWindow, wxWebView | |
 | `Placeholder` | The wxWindow made by the app | |
 | `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
-| Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW` | `wxEVT_BUTTON` for the `tap` of a `Button` |
+| Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW`, `CaptureMouse()` | `wxEVT_BUTTON` for the `tap` of a `Button` |
 | Animations | None | A timer changes the properties of the view |
 | Dialogs, `showModal` | wxDialog, `ShowModalAsync` | Node keeps running |
 
@@ -138,8 +140,10 @@ Not done: gradients, transitions between pages, `rotate`, the `pinch` and `rotat
 - There, `Raise()` changes the order in a way that looks reversed: do not use it on views, only on windows
 - A child window cannot be translucent: `View.backdrop` gives the colour behind a view
 - Creating wxWindows in a visible one is slow without `Freeze()`: see `View.withoutPainting()`
-- wx-node has no `CaptureMouse()`: a view no longer gets the mouse once it is outside. A press is therefore followed
-  through all the views, in screen coordinates, and ends when the mouse leaves the window
+- A press captures the mouse if the view has `capturesMouse`: layouts, `Label`, `Image`. The native controls capture it
+  themselves: their press is followed through all the views, and is cancelled when the mouse leaves the window
+- The mouse must be released before a dialog opens: call `cancelPress()` before `ShowModalAsync()`
+- wx-node has no class for the displays: `Screen` gives the size of the window
 - `SetBackgroundColour()` needs a colour: `View.nativeBackground` keeps the one of a native control, to give it back
 - `wxST_NO_AUTORESIZE` keeps an old best size after `SetLabel()`
 - `wxSplitterWindow` ignores its gravity the first time it is resized: `SplitView` computes the width of its last column

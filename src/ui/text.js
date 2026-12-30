@@ -29,6 +29,8 @@ class TextBase extends View {
 
 /** A wxStaticText, or a wxPanel painting the spans of `formattedText`, which must be there from the start. */
 export class Label extends TextBase {
+    capturesMouse = true;
+
     #wrapWidth = 0;
     #words = [];
 
@@ -124,19 +126,26 @@ export class Button extends TextBase {
     }
 }
 
+/** Sends the events `focus` and `blur` of a field, which is `:focus` in between. */
+export function listenToFocus(view, field) {
+    field.Bind(wx.wxEVT_SET_FOCUS, (event) => {
+        event.Skip();
+        view.addPseudoClass('focus');
+        view.notify({ eventName: 'focus' });
+    });
+    field.Bind(wx.wxEVT_KILL_FOCUS, (event) => {
+        event.Skip();
+        view.deletePseudoClass('focus');
+        view.notify({ eventName: 'blur' });
+    });
+}
+
 class TextInput extends View {
     createNative(parent) {
         const style = this.nativeStyle | (wx[TEXT_ALIGNMENTS[this.textAlignment]] ?? 0);
         const field = new wx.wxTextCtrl(parent, wx.wxID_ANY, '', null, null, style);
         field.Bind(wx.wxEVT_TEXT, () => this.setFromNative('text', field.GetValue()));
-        field.Bind(wx.wxEVT_SET_FOCUS, (event) => {
-            event.Skip();
-            this.notify({ eventName: 'focus' });
-        });
-        field.Bind(wx.wxEVT_KILL_FOCUS, (event) => {
-            event.Skip();
-            this.notify({ eventName: 'blur' });
-        });
+        listenToFocus(this, field);
         return field;
     }
 

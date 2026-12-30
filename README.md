@@ -40,7 +40,8 @@ Node 22.17 or later is needed.
   `view.on(GestureTypes.pan, ...)`
 - **Animations**: `view.animate()`, `Animation`, `CoreTypes.AnimationCurve`, and `@keyframes` with `animation` in CSS.
   They change `translate`, `scale`, `opacity`, `backgroundColor`, `width` and `height`, and also `color` in CSS
-- **Data**: `Observable`, `ObservableArray`, `{{ }}` bindings
+- **Data**: `Observable`, `ObservableArray`, `fromObject`, `fromObjectRecursive`, `{{ }}` bindings, `view.bind()`
+- **Styles**: CSS files, `addCss()` of a view and of `Application`, states such as `:highlighted`
 - **Network**: `Http`, with `request`, `getString`, `getJSON`, `getBinary`, `getFile` and `getImage`, whose `ImageSource` can
   be the `src` of an `Image`, as well as a URL
 - **Files**: `knownFolders`, `Folder`, `File`, `path`
@@ -48,7 +49,7 @@ Node 22.17 or later is needed.
 - **Lengths**: `Length`, `PercentLength`, `FixedLength`
 - **Utils**: `openUrl`, `openUrlAsync`, `openFile`, `copyToClipboard`, `debounce`, `throttle`, `layout`, `convertString`,
   `isEmoji`, `isDataURI`, `queueMacrotask`, `executeOnMainThread`, tests of types such as `isString`…
-- **Others**: `Application`, `Builder`, `Color`, `Device`, `isAndroid`, `isIOS`, `isDesktop`
+- **Others**: `Application`, `Builder`, `Color`, `Device`, `Screen`, `Trace`, `isAndroid`, `isIOS`, `isApple`, `isDesktop`
 
 A component which is not in this list gives an error when its page is loaded.
 
@@ -59,6 +60,30 @@ A component which is not in this list gives an error when its page is loaded.
 - `Application.windowOptions` gives the `title`, `width` and `height` of the window, before `Application.run()`
 
 `Application.windowOptions`, `isDesktop` and the `desktop` property of a view, its wxWindow, do not exist on mobile.
+
+## Bindings
+
+| In XML | Meaning |
+| --- | --- |
+| `{{ user.name }}`, `{{ count + 1 }}` | Follows `count`, `user` and its `name`, if they belong to an `Observable` |
+| `{{ date \| format('short') }}` | A converter of the context, or of `Application.setResources({ format })` |
+| `{{ name, name \| upper }}` | The property that the user changes, then what is shown. A third value, `false`, keeps the property unchanged |
+| `{{ $value }}`, `{{ $parent.title }}`, `{{ $parents['ListView'].title }}` | The context itself, or the one of a view around |
+
+- A converter is a function, or `{ toView, toModel }`. What the user enters is only kept if there is a `toModel`
+- A converter applies to the whole expression: `{{ (a | upper) + b }}` does not work
+- `user.name` is undefined if there is no `user`. Other errors are written in the console by `Trace`
+- In JS: `view.bind({ sourceProperty: 'name', targetProperty: 'text', twoWay: true }, source)`
+
+## CSS states
+
+`:highlighted` (or `:pressed`, `:active`), `:disabled`, `:focus` for text fields, and `:checked` for a `Switch`. For your own
+states, use `view.addPseudoClass('loading')` and `view.deletePseudoClass('loading')`.
+
+## Screen
+
+`Screen.mainScreen` gives the size of the window of the app, which takes the place of the screen of a phone. It needs this
+window: read it after `Application.run()`.
 
 ## Lengths
 
@@ -118,11 +143,12 @@ The requests are sent by the `fetch` of Node. As on mobile, an answer such as 40
 - `rotate` has a value but shows nothing. `scale` changes the size of a view, not the one of its text. `opacity` mixes the
   colours of a view with the one behind: it has no effect on images, nor on the native part of controls
 - A view has one CSS animation at a time
-- No `pinch` or `rotation`. A `pan` or a `swipe` ends when the mouse leaves the window. A tap waits for 300 ms if there is
-  also a `doubleTap`, except on a `Button`. `isUserInteractionEnabled` only stops gestures: use `isEnabled` for controls
-- A binding follows the properties of its context, not those of the objects inside it. There are no converters
+- No `pinch` or `rotation`. On a native control, such as a `Button`, a `pan` is cancelled when the mouse leaves
+  the window. A tap waits for 300 ms if there is also a `doubleTap`, except on a `Button`. `isUserInteractionEnabled` only stops gestures: use `isEnabled` for controls
 - `ListPicker` is a list, not a wheel. `TabView` has no icons, and loads all its tabs at once
 - The `FormattedString` of a `Label` must be there when its page is loaded. In a `Button`, its styles are ignored
 - The links of `HtmlView` do nothing: use `WebView` for real pages. On Linux, `WebView` depends on the build of wx-node
 - An SVG image must be a file of the app, not a URL. The last 100 images downloaded stay in memory, not on the disk
-- CSS states such as `:highlighted` are ignored, and SCSS is not compiled
+- SCSS is not compiled. CSS selectors such as `::before` are ignored
+- A `ScrollView` moves by steps of 10 pixels, without animation: `scrollToVerticalOffset(105, true)` goes to the nearest step
+  at once

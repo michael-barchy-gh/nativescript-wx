@@ -14,6 +14,7 @@ class DesktopApplication extends Observable {
     cssRules = [];
     #rootView;
     #window;
+    #resources = {};
 
     /** Opens the window of the app, showing the module `entry.moduleName`. */
     run(entry) {
@@ -27,7 +28,7 @@ class DesktopApplication extends Observable {
                 event.Skip();
                 this.notify({ eventName: this.exitEvent });
             });
-            this.cssRules = parseCss(readCss('app'));
+            this.cssRules = [...parseCss(readCss('app')), ...this.cssRules];
             this.notify({ eventName: this.launchEvent });
             this.resetRootView(entry);
             this.#window.Show();
@@ -47,12 +48,26 @@ class DesktopApplication extends Observable {
         this.#rootView.layoutRoot();
     }
 
-    /** The windows of the open modal pages, the last one on top. */
+    /** The converters and other values that all the bindings can use. */
+    getResources() {
+        return this.#resources;
+    }
+    setResources(resources) {
+        this.#resources = resources;
+    }
+
+    /** Adds rules to the styles of the app. */
+    addCss(text) {
+        this.cssRules = [...this.cssRules, ...parseCss(text)];
+        for (const view of [this.#rootView, ...this.modals.map((modal) => modal.view)]) view?.updateStyles();
+    }
+
+    /** The open modal pages, the last one on top: { dialog, view }. */
     modals = [];
 
     /** The window in which the user is working. */
     get activeWindow() {
-        return this.modals.at(-1) ?? this.#window;
+        return this.modals.at(-1)?.dialog ?? this.#window;
     }
 
     /** The wxFrame of the app. */

@@ -6,6 +6,8 @@ const sum = (values) => values.reduce((total, value) => total + value, 0);
 
 /** A wxPanel, painting the background and the borders. */
 export class Container extends View {
+    capturesMouse = true;
+
     createNative(parent) {
         const panel = new wx.wxPanel(parent, wx.wxID_ANY);
         panel.SetBackgroundStyle(wx.wxBG_STYLE_PAINT);
@@ -234,13 +236,64 @@ export class GridLayout extends Container {
 export class LiquidGlass extends GridLayout {}
 export class LiquidGlassContainer extends AbsoluteLayout {}
 
+const SCROLL_STEP = 10;
+const SCROLL_EVENTS = ['TOP', 'BOTTOM', 'LINEUP', 'LINEDOWN', 'PAGEUP', 'PAGEDOWN', 'THUMBTRACK', 'THUMBRELEASE'];
+
 export class ScrollView extends ContentView {
+    static scrollEvent = 'scroll';
+    #start = '0,0';
+
     createNative(parent) {
         const window = new wx.wxScrolledWindow(parent, wx.wxID_ANY);
         const isVertical = 'vertical' === this.orientation;
-        window.SetScrollRate(isVertical ? 0 : 10, isVertical ? 10 : 0);
+        window.SetScrollRate(isVertical ? 0 : SCROLL_STEP, isVertical ? SCROLL_STEP : 0);
+        for (const name of SCROLL_EVENTS) {
+            window.Bind(wx[`wxEVT_SCROLLWIN_${name}`], (event) => {
+                event.Skip();
+                setImmediate(() => this.#notifyScroll());
+            });
+        }
         window.SetBackgroundColour(this.backdrop);
         return window;
+    }
+
+    #notifyScroll() {
+        if (!this.desktop?.IsAlive()) return;
+        const { x, y } = this.desktop.GetViewStart();
+        if (this.#start === `${x},${y}`) return;
+        this.#start = `${x},${y}`;
+        this.notify({ eventName: ScrollView.scrollEvent, scrollX: this.horizontalOffset, scrollY: this.verticalOffset });
+    }
+
+    /** In DIPs, as the values below. */
+    get horizontalOffset() {
+        return this.desktop ? (SCROLL_STEP * this.desktop.GetViewStart().x) / this.toPixels(1) : 0;
+    }
+    get verticalOffset() {
+        return this.desktop ? (SCROLL_STEP * this.desktop.GetViewStart().y) / this.toPixels(1) : 0;
+    }
+    get scrollableWidth() {
+        return this.#getScrollable('width');
+    }
+    get scrollableHeight() {
+        return this.#getScrollable('height');
+    }
+    #getScrollable(name) {
+        if (!this.desktop) return 0;
+        return Math.max(0, this.desktop.GetVirtualSize()[name] - this.desktop.GetClientSize()[name]) / this.toPixels(1);
+    }
+
+    /** wxWidgets scrolls by steps of 10 pixels. */
+    scrollToHorizontalOffset(offset) {
+        this.#scroll(offset, null);
+    }
+    scrollToVerticalOffset(offset) {
+        this.#scroll(null, offset);
+    }
+    #scroll(...offsets) {
+        if (!this.desktop) return;
+        this.desktop.Scroll(offsets.map((offset) => (null === offset ? -1 : Math.round(this.toPixels(Math.max(0, offset)) / SCROLL_STEP))));
+        this.#notifyScroll();
     }
 
     /** The bar can appear once the content has its size, and leaves less room. */
@@ -253,7 +306,7 @@ export class ScrollView extends ContentView {
             const extent = isVertical ? [width, Math.max(height, size.height)] : [Math.max(width, size.width), height];
             this.desktop.SetVirtualSize(extent.map(Math.round));
             const start = this.desktop.GetViewStart();
-            this.content.place(-10 * start.x, -10 * start.y, ...extent);
+            this.content.place(-SCROLL_STEP * start.x, -SCROLL_STEP * start.y, ...extent);
         }
     }
 }

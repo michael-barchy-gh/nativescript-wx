@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import wx from 'wx-node';
-import { Animation, Application, Builder, Color, CoreTypes, GestureStateTypes, GestureTypes, SwipeDirection } from '../src/index.js';
+import { Animation, Application, Builder, Color, CoreTypes, GestureStateTypes, GestureTypes, Page, SwipeDirection } from '../src/index.js';
 import { listenToPointer } from '../src/ui/gestures.js';
 import { parseCss } from '../src/css.js';
 
@@ -98,7 +98,58 @@ test('pan, swipe and touch follow the mouse', async () => {
     assert.deepEqual(touches.map(({ action }) => action), ['down', 'move', 'move', 'move', 'up']);
     mouse.down(150, 100);
     mouse.leave(-5000, 0);
-    assert.equal(touches.at(-1).action, 'cancel');
+    mouse.move(-5000, 0);
+    assert.deepEqual([touches.at(-1).action, label.desktop.HasCapture()], ['move', true]);
+    mouse.up(-5000, 0);
+    assert.deepEqual([touches.at(-1).action, label.desktop.HasCapture()], ['up', false]);
+    assert.deepEqual([GestureStateTypes[pans.at(-1).state], Math.round(pans.at(-1).deltaX), swipes.length], ['ended', -5150, 2]);
+});
+
+test('A press is cancelled when its view loses the mouse, or when a dialog opens', async () => {
+    const view = await show(box);
+    const label = view.getViewById('box');
+    const events = record(label, 'touch, pan, swipe, tap');
+    const mouse = createMouse(label);
+    const checkCancelled = () => {
+        assert.deepEqual(events.splice(0).slice(-2).map(({ action, state }) => action ?? state), ['cancel', GestureStateTypes.cancelled]);
+        assert.equal(label.desktop.HasCapture(), false);
+        mouse.move(90, 20);
+        mouse.up(90, 20);
+        assert.equal(events.length, 0);
+    };
+    const drag = () => {
+        mouse.down(20, 20);
+        mouse.move(100, 20);
+    };
+    drag();
+    label.desktop.Enable(false);
+    await wait();
+    checkCancelled();
+    label.desktop.Enable(true);
+    drag();
+    label.hidden = true;
+    await wait();
+    mouse.up(100, 20);
+    assert.deepEqual([events.splice(0).at(-1).direction, label.desktop.HasCapture()], [SwipeDirection.right, false]);
+    label.hidden = false;
+    await wait();
+    drag();
+    label.showModal(new Page(), {}).closeModal();
+    checkCancelled();
+    mouse.down(20, 20);
+    Application.resetRootView({ create: () => Builder.parse('<StackLayout />') });
+    await wait();
+    mouse.up(20, 20);
+});
+
+test('A native control keeps its own capture', async () => {
+    const button = (await show('<StackLayout><Button id="button" /></StackLayout>')).getViewById('button');
+    const touches = record(button, 'touch');
+    const mouse = createMouse(button);
+    mouse.down(5, 5);
+    assert.equal(button.desktop.HasCapture(), false);
+    mouse.leave(-5000, 0);
+    assert.deepEqual(touches.map(({ action }) => action), ['down', 'cancel']);
 });
 
 test('longPress replaces the tap', async () => {

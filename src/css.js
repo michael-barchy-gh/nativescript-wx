@@ -15,7 +15,18 @@ const adapter = {
     removeSubsets: (views) => views,
     equals: (a, b) => a === b,
 };
-const WEIGHTS = { IdSelector: 10000, ClassSelector: 100, AttributeSelector: 100, TypeSelector: 1 };
+const WEIGHTS = { IdSelector: 10000, ClassSelector: 100, AttributeSelector: 100, PseudoClassSelector: 100, TypeSelector: 1 };
+
+/** The pseudo-classes about the place of a view, known by css-select. The others are states. */
+const STRUCTURE = /^(first|last|only|nth|not|is|where|has|root|empty)\b/;
+
+/** Other names of a state. */
+const STATES = { pressed: 'highlighted', active: 'highlighted' };
+
+const isInState = (view, state) => {
+    if ('disabled' === state) return !view.isEnabled;
+    return ('checked' === state && true === view.checked) || view.cssPseudoClasses.has(state);
+};
 
 /** CSS properties whose name is not the one of the property of the view. */
 const NAMES = {
@@ -63,7 +74,10 @@ function readKeyframes(block) {
     return frames.sort((a, b) => a.offset - b.offset);
 }
 
-/** Returns the rules of a style sheet. Selectors with states, such as `:highlighted`, are ignored. */
+/**
+ * Returns the rules of a style sheet. `states` has the states in the selector, such as `:highlighted`. They are renamed
+ * for css-select, which has its own `:disabled` and `:checked`. Selectors like `::before` are ignored.
+ */
 export function parseCss(text) {
     const rules = [];
     const isKeyframes = (atrule) => 'keyframes' === atrule?.name;
@@ -74,12 +88,22 @@ export function parseCss(text) {
             const values = readValues(block);
             prelude.children?.forEach((selector) => {
                 let weight = 0;
-                let hasState = false;
-                walk(selector, ({ type }) => {
-                    weight += WEIGHTS[type] ?? 0;
-                    hasState ||= type.startsWith('Pseudo');
+                const states = [];
+                const pseudos = {};
+                let isKnown = true;
+                walk(selector, (node) => {
+                    weight += WEIGHTS[node.type] ?? 0;
+                    if ('PseudoElementSelector' === node.type) isKnown = false;
+                    if ('PseudoClassSelector' !== node.type || STRUCTURE.test(node.name)) return;
+                    if (node.children) isKnown = false;
+                    const state = STATES[node.name] ?? node.name;
+                    states.push(state);
+                    node.name = `state-${state}`;
+                    pseudos[node.name] = (view) => isInState(view, state);
                 });
-                if (!hasState) rules.push({ matches: compile(generate(selector), { adapter }), weight, values });
+                if (!isKnown) return;
+                const matches = compile(generate(selector), { adapter, pseudos, cacheResults: false });
+                rules.push({ matches, weight, values, states });
             });
         }
     });

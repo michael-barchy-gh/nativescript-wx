@@ -1,5 +1,5 @@
 import { SaxesParser } from 'saxes';
-import { Binding, getExpression } from './binding.js';
+import { Binding, parseBinding } from './binding.js';
 import { parseCss } from './css.js';
 import { readModule } from './files.js';
 import * as components from './index.js';
@@ -32,8 +32,8 @@ function setAttribute(view, name, value, handlers) {
         if ('desktop' === platform) setAttribute(view, platformName, value, handlers);
         return;
     }
-    const expression = getExpression(value);
-    if (expression) view.bindings.push(new Binding(view, name, expression));
+    const binding = parseBinding(value);
+    if (binding) view.bindings.push(new Binding(view, name, binding));
     else if ('function' === typeof handlers[value] && !(name in view)) view.on(name, handlers[value]);
     else view[name] = value;
 }

@@ -1,6 +1,7 @@
 import wx from 'wx-node';
 import { Application } from '../application.js';
 import { Builder } from '../builder.js';
+import { cancelPress } from './gestures.js';
 import { View } from './view.js';
 
 const MIN_WIDTH = 240;
@@ -21,7 +22,7 @@ Object.assign(View.prototype, {
         const dialog = new wx.wxDialog(owner, wx.wxID_ANY, title, null, null, style);
         const close = (...results) => {
             if (!closers.delete(view)) return;
-            Application.modals = Application.modals.filter((window) => dialog !== window);
+            Application.modals = Application.modals.filter((modal) => dialog !== modal.dialog);
             dialog.EndModal(wx.wxID_CANCEL);
             view.detach();
             setImmediate(() => dialog.IsAlive() && dialog.Destroy());
@@ -48,7 +49,8 @@ Object.assign(View.prototype, {
         dialog.SetClientSize(fullscreen ? available : [Math.ceil(width), Math.ceil(height)]);
         dialog.Centre();
         view.layoutRoot();
-        Application.modals = [...Application.modals, dialog];
+        Application.modals = [...Application.modals, { dialog, view }];
+        cancelPress();
         dialog.ShowModalAsync();
         view.notify({ eventName: 'shownModally', ...args });
         return view;

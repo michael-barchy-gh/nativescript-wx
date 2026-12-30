@@ -36,6 +36,7 @@ function download(url) {
 
 /** Shows an ImageSource, a URL, or an image file of the app or on the disk. */
 export class Image extends View {
+    capturesMouse = true;
     size = { width: 0, height: 0 };
 
     createNative(parent) {

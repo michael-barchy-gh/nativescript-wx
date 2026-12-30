@@ -1,5 +1,6 @@
 import wx from 'wx-node';
 import { Application } from './application.js';
+import { cancelPress } from './ui/gestures.js';
 
 const toOptions = (arg) => (arg && 'object' === typeof arg ? arg : { message: `${arg ?? ''}` });
 
@@ -35,6 +36,7 @@ async function show({ title = '', message, buttons, inputs = [] }) {
     dialog.SetSizer(sizer);
     sizer.Fit(dialog);
     dialog.Centre();
+    cancelPress();
     await dialog.ShowModalAsync();
     const texts = fields.map((field) => field.GetValue());
     dialog.Destroy();

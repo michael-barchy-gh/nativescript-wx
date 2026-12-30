@@ -20,9 +20,19 @@ export function getEventNames(names) {
     return Object.keys(GestureTypes).filter((name) => names & GestureTypes[name] && Number.isNaN(Number(name))).join();
 }
 
-/** The press in progress: { view, start, time, isMoved, isLong, timer }. */
+/** The press in progress: { view, start, point, time, isMoved, isLong, timer }. */
 let press = null;
+
 let pendingTap = null;
+let highlighted = [];
+
+/** A view and those around it are `:highlighted` during a press. Null ends it. */
+function highlight(view) {
+    for (const item of highlighted) item.deletePseudoClass('highlighted');
+    highlighted = [];
+    for (let item = view; item; item = item.parent) highlighted.push(item);
+    for (const item of highlighted) item.addPseudoClass('highlighted');
+}
 
 const findListener = (view, name) => {
     let found = view;
@@ -59,9 +69,41 @@ function getDelta(point) {
     return { deltaX: (point.x - press.start.x) / scale, deltaY: (point.y - press.start.y) / scale };
 }
 
+/** The view then gets all the events of the mouse, even outside the window. A native control does it by itself. */
+function captureMouse({ capturesMouse, desktop }) {
+    if (capturesMouse && !desktop.HasCapture()) desktop.CaptureMouse();
+}
+
+/** Ends the press, and returns it. */
+function endPress() {
+    const ended = press;
+    const native = ended.view.desktop;
+    clearTimeout(ended.timer);
+    press = null;
+    highlight(null);
+    if (ended.view.capturesMouse && native?.HasCapture()) native.ReleaseMouse();
+    return ended;
+}
+
+/** Stops the press in progress, if any: before opening a dialog, or if the view no longer gets the mouse. */
+export function cancelPress() {
+    if (!press) return;
+    const { view, point, isMoved, isLong } = press;
+    const delta = getDelta(point);
+    endPress();
+    if (!view.desktop) return;
+    const state = GestureStateTypes.cancelled;
+    sendGesture(view, 'touch', toArray(point), { action: TouchAction.cancel });
+    if (isLong) sendGesture(view, 'longPress', toArray(point), { state });
+    if (isMoved) sendGesture(view, 'pan', toArray(point), { ...delta, state });
+}
+
 function onDown(view, point) {
-    clearTimeout(press?.timer);
-    const current = { view, start: point, time: performance.now(), isMoved: false, isLong: false };
+    cancelPress();
+    if (!view.desktop) return;
+    highlight(view);
+    captureMouse(view);
+    const current = { view, start: point, point, time: performance.now(), isMoved: false, isLong: false };
     press = current;
     if (findListener(view, 'longPress')) {
         current.timer = setTimeout(() => {
@@ -74,9 +116,10 @@ function onDown(view, point) {
 
 function onMove(point) {
     if (!press.view.desktop) {
-        press = null;
+        endPress();
         return;
     }
+    press.point = point;
     sendGesture(press.view, 'touch', toArray(point), { action: TouchAction.move });
     if (!press?.view.desktop) return;
     const delta = getDelta(point);
@@ -105,14 +148,12 @@ function tap(view, point) {
     pendingTap = setTimeout(() => view.desktop && view.raiseTap(toArray(point)), DOUBLE_TAP_DELAY);
 }
 
-/** @param released view under the mouse, or null if the mouse has left the window */
+/** @param released the view getting the event */
 function onUp(released, point) {
-    const { view, isMoved, isLong, time, timer } = press;
     const delta = getDelta(point);
-    clearTimeout(timer);
-    press = null;
+    const { view, isMoved, isLong, time } = endPress();
     if (!view.desktop) return;
-    sendGesture(view, 'touch', toArray(point), { action: released ? TouchAction.up : TouchAction.cancel });
+    sendGesture(view, 'touch', toArray(point), { action: TouchAction.up });
     if (isLong) sendGesture(view, 'longPress', toArray(point), { state: GestureStateTypes.ended });
     if (isMoved) {
         const direction = getSwipeDirection(delta);
@@ -138,7 +179,7 @@ const isInApp = ({ x, y }) => {
     return 0 <= position.x && 0 <= position.y && width > position.x && height > position.y;
 };
 
-/** Turns the mouse events of a view into gestures. A press ends when the mouse leaves the window. */
+/** Turns the mouse events of a view into gestures. On a native control, a press ends when the mouse leaves the window. */
 export function listenToPointer(view) {
     const native = view.desktop;
     const bind = (type, handler) =>
@@ -150,5 +191,6 @@ export function listenToPointer(view) {
     bind(wx.wxEVT_LEFT_DCLICK, (point) => onDoubleClick(view, point));
     bind(wx.wxEVT_LEFT_UP, (point) => press && onUp(view, point));
     bind(wx.wxEVT_MOTION, (point) => press && onMove(point));
-    bind(wx.wxEVT_LEAVE_WINDOW, (point) => press && !isInApp(point) && onUp(null, point));
+    bind(wx.wxEVT_LEAVE_WINDOW, (point) => press && !press.view.desktop?.HasCapture() && !isInApp(point) && cancelPress());
+    native.Bind(wx.wxEVT_MOUSE_CAPTURE_LOST, () => view === press?.view && !view.desktop?.HasCapture() && cancelPress());
 }

@@ -1,6 +1,7 @@
 import wx from 'wx-node';
 import { defineItems, Items } from './items.js';
 import { defineProperties } from './property.js';
+import { listenToFocus } from './text.js';
 import { View } from './view.js';
 
 const toDate = (text) => new Date(text);
@@ -117,6 +118,7 @@ export class SearchBar extends View {
     createNative(parent) {
         const field = new wx.wxSearchCtrl(parent, wx.wxID_ANY, '', null, null, wx.wxTE_PROCESS_ENTER);
         field.ShowCancelButton(true);
+        listenToFocus(this, field);
         field.Bind(wx.wxEVT_TEXT, () => this.setFromNative('text', field.GetValue()));
         field.Bind(wx.wxEVT_SEARCH, () => this.notify({ eventName: SearchBar.submitEvent }));
         field.Bind(wx.wxEVT_SEARCH_CANCEL, () => {

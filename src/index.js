@@ -1,12 +1,12 @@
 export { Application } from './application.js';
 export { Builder } from './builder.js';
 export { Color } from './color.js';
-export { Device, isAndroid, isDesktop, isIOS } from './device.js';
+export { Device, isAndroid, isApple, isDesktop, isIOS, isTvOS, isVisionOS, platformNames, Screen } from './device.js';
 export { action, alert, confirm, Dialogs, login, prompt } from './dialogs.js';
 export { File, FileSystemEntity, Folder, knownFolders, path } from './file-system.js';
 export * as Http from './http.js';
 export { HttpResponseEncoding } from './http.js';
-export { Observable, ObservableArray } from './observable.js';
+export { fromObject, fromObjectRecursive, Observable, ObservableArray } from './observable.js';
 export { ApplicationSettings } from './settings.js';
 export { Animation, CoreTypes } from './ui/animation.js';
 export { ActivityIndicator, Progress, Slider, Switch } from './ui/controls.js';
@@ -27,5 +27,7 @@ export { SegmentedBar, SegmentedBarItem, TabView, TabViewItem } from './ui/tabs.
 export { Button, Label, TextField, TextView } from './ui/text.js';
 export { View } from './ui/view.js';
 export { HtmlView, WebView } from './ui/web.js';
+export { Trace } from './trace.js';
 export * as Utils from './utils.js';
 import './ui/modal.js';
+import './ui/view-methods.js';

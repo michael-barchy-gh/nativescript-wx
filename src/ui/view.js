@@ -24,12 +24,18 @@ export class View extends Observable {
     styles = {};
     bindings = [];
     children = [];
+    /** The states of the view in CSS, such as `highlighted`. */
+    cssPseudoClasses = new Set();
     cssRules = [];
     parent = null;
     /** The wxWindow of the view. */
     desktop = null;
-    /** The first colour of the wxWindow, once it has another one. */
+    /** The first colours of the wxWindow, once it has other ones. */
     nativeBackground = null;
+    nativeColor = null;
+
+    /** Whether a press goes on outside the window. Not for the native controls which use the mouse. */
+    capturesMouse = false;
 
     #context;
     #measured = new Map();
@@ -65,8 +71,10 @@ export class View extends Observable {
     }
 
     updateBindings() {
-        for (const binding of this.bindings) binding.setContext(this.bindingContext);
-        for (const child of this.children) if (undefined === child.#context) child.updateBindings();
+        const isContext = ({ name }) => 'bindingContext' === name;
+        for (const binding of this.bindings.filter(isContext)) binding.setContext(this.parent?.bindingContext);
+        for (const binding of this.bindings) if (!isContext(binding)) binding.setContext(this.bindingContext);
+        for (const child of this.children) child.updateBindings();
     }
 
     getViewById(id) {
@@ -152,6 +160,7 @@ export class View extends Observable {
         this.#stopKeyframes = null;
         this.#keyframesKey = '';
         this.nativeBackground = null;
+        this.nativeColor = null;
         this.desktop = null;
         for (const child of this.children) child.forgetNative();
     }
@@ -188,6 +197,19 @@ export class View extends Observable {
         this.#stopKeyframes = playKeyframes(this, this.#rules);
     }
 
+    addPseudoClass(name) {
+        this.cssPseudoClasses.add(name);
+        this.refreshState(name);
+    }
+    deletePseudoClass(name) {
+        if (this.cssPseudoClasses.delete(name)) this.refreshState(name);
+    }
+
+    /** Finds the styles again if some of them depend on a state. */
+    refreshState(name) {
+        if (this.desktop && this.#rules.some(({ states }) => states?.includes(name))) this.updateStyles();
+    }
+
     updateStyles() {
         const old = this.styles;
         this.styles = {};
@@ -200,7 +222,9 @@ export class View extends Observable {
             }
         }
         if (!this.desktop) return;
-        for (const name of new Set([...Object.keys(old), ...Object.keys(this.styles)])) this.applyProperty(name);
+        for (const name of new Set([...Object.keys(old), ...Object.keys(this.styles)])) {
+            if (old[name] !== this.styles[name]) this.applyProperty(name);
+        }
         this.#updateKeyframes();
         for (const child of this.children) child.updateStyles();
     }
@@ -321,9 +345,13 @@ export class View extends Observable {
         layoutPass++;
     }
 
+    get isCollapsed() {
+        return this.hidden || ['collapse', 'collapsed'].includes(this.visibility);
+    }
+
     /** Size in pixels that the view would like, including its margins. */
     measure(width = Infinity, height = Infinity) {
-        if (!this.desktop || 'collapse' === this.visibility || 'collapsed' === this.visibility) return { width: 0, height: 0 };
+        if (!this.desktop || this.isCollapsed) return { width: 0, height: 0 };
         if (layoutPass !== this.#pass) this.#measured.clear();
         this.#pass = layoutPass;
         const key = `${width}:${height}`;
@@ -430,7 +458,11 @@ const ANIMATION_PROPERTIES = [
 ];
 
 const applyFont = (view) => view.applyFont();
-const applyVisibility = (view) => view.desktop.Show('visible' === view.visibility && 0 < view.opacity);
+const applyEnabled = (view, value) => {
+    view.desktop.Enable(value);
+    view.refreshState('disabled');
+};
+const applyVisibility = (view) => view.desktop.Show('visible' === view.visibility && !view.hidden && 0 < view.opacity);
 const length = { parse: Length.parse, affectsLayout: true };
 const side = (name) => Object.fromEntries(SIDES.map((suffix) => [name + suffix, length]));
 
@@ -478,6 +510,7 @@ defineProperties(View, {
     horizontalAlignment: { default: 'stretch', affectsLayout: true },
     verticalAlignment: { default: 'stretch', affectsLayout: true },
     visibility: { default: 'visible', affectsLayout: true, apply: applyVisibility },
+    hidden: { default: false, parse: toBoolean, affectsLayout: true, apply: applyVisibility },
     opacity: { default: 1, parse: Number, apply: (view) => view.applyOpacity() },
     translateX: { default: 0, parse: FixedLength.parse, apply: (view) => view.translate() },
     translateY: { default: 0, parse: FixedLength.parse, apply: (view) => view.translate() },
@@ -486,7 +519,7 @@ defineProperties(View, {
     rotate: { default: 0, parse: parseFloat },
     ...Object.fromEntries(ANIMATION_PROPERTIES.map((name) => [name, {}])),
     isUserInteractionEnabled: { default: true, parse: toBoolean },
-    isEnabled: { default: true, parse: toBoolean, apply: (view, value) => view.desktop.Enable(value) },
+    isEnabled: { default: true, parse: toBoolean, apply: applyEnabled },
     color: { inherited: true, apply: (view, value) => view.applyColor(value) },
     backgroundColor: { apply: (view) => view.applyBackground() },
     borderWidth: { ...length, default: 0 },
@@ -500,11 +533,12 @@ defineProperties(View, {
 });
 
 Object.assign(View.prototype, {
+    /** Without a colour, a native control takes back the one it had at first, as for its background. */
     applyColor(value) {
-        this.desktop.SetForegroundColour(this.fade(value));
+        this.nativeColor ??= this.desktop.GetForegroundColour();
+        this.desktop.SetForegroundColour(value ? this.fade(value) : this.nativeColor);
         this.desktop.Refresh();
     },
-    /** Without a colour, a native control takes back the one it had at first. */
     applyBackground() {
         if (!this.backgroundColor && !this.nativeBackground) return;
         this.nativeBackground ??= this.desktop.GetBackgroundColour();

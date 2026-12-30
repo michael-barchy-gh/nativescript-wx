@@ -1,12 +1,15 @@
+const isPlainObject = (value) => Boolean(value) && 'object' === typeof value && !Array.isArray(value) && !(value instanceof Observable);
+
 export class Observable {
     static propertyChangeEvent = 'propertyChange';
 
     #listeners = new Map();
 
-    static fromObject(source) {
+    /** @param isRecursive also makes Observables of the objects inside, except arrays */
+    static fromObject(source, isRecursive = false) {
         const observable = new Observable();
         for (const [name, value] of Object.entries(source)) {
-            let current = value;
+            let current = isRecursive && isPlainObject(value) ? Observable.fromObject(value, true) : value;
             Object.defineProperty(observable, name, {
                 enumerable: true,
                 get: () => current,
@@ -17,7 +20,12 @@ export class Observable {
                 },
             });
         }
-        return observable;
+        /** The properties above already notify their changes. */
+        const set = (name, value) => {
+            if (Object.hasOwn(source, name)) observable[name] = value;
+            else Observable.prototype.set.call(observable, name, value);
+        };
+        return Object.defineProperty(observable, 'set', { value: set });
     }
 
     /** Adds a listener for one or more events, separated by commas. */
@@ -77,6 +85,9 @@ export class Observable {
         this.notifyPropertyChange(name, value, oldValue);
     }
 }
+
+export const fromObject = (source) => Observable.fromObject(source);
+export const fromObjectRecursive = (source) => Observable.fromObject(source, true);
 
 const READ_METHODS = ['concat', 'every', 'filter', 'find', 'findIndex', 'forEach', 'includes', 'indexOf', 'join', 'map', 'reduce', 'slice', 'some'];
 
