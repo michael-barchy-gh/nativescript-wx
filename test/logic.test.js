@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { Builder, Color, Label, Length, PercentLength, Observable, ObservableArray } from '../src/index.js';
 import { getStyle, parseCss } from '../src/css.js';
+import { readCss } from '../src/files.js';
 
 test('Observable notifies its changes', () => {
     const changes = [];
@@ -112,4 +116,17 @@ test('Length.equals()', () => {
     const [dip, px] = ['dip', 'px'].map((unit) => ({ value: 10, unit }));
     const results = [[10, dip], [10, px], [px, { ...px }], ['auto', 'auto'], ['auto', 10], [10, undefined]];
     assert.deepEqual(results.map(([a, b]) => Length.equals(a, b)), [true, false, true, true, false, false]);
+});
+
+test('The style sheets of the platform are added', (context) => {
+    const [system, other] = { win32: ['windows', 'macos'], darwin: ['macos', 'linux'], linux: ['linux', 'windows'] }[process.platform];
+    const folder = mkdtempSync(path.join(tmpdir(), 'css-'));
+    context.after(() => rmSync(folder, { recursive: true }));
+    const write = (name, text) => writeFileSync(path.join(folder, name), text);
+    write(`app.${system}.css`, 'Label { font-size: 3; }');
+    write(`app.${other}.css`, 'Label { font-size: 4; }');
+    write('app.desktop.css', 'Label { font-size: 2; color: red; }');
+    write('app.css', 'Label { font-size: 1; color: blue; opacity: 0.5; }');
+    const { fontSize, color, opacity } = getStyle(new Label(), parseCss(readCss(path.join(folder, 'app'))));
+    assert.deepEqual([fontSize, color, opacity], ['3', 'red', '0.5']);
 });

@@ -1,11 +1,9 @@
 import { SaxesParser } from 'saxes';
 import { Binding, parseBinding } from './binding.js';
 import { parseCss } from './css.js';
-import { readModule } from './files.js';
+import { platforms, readModule } from './files.js';
 import * as components from './index.js';
 
-/** The prefixes of the attributes read here: the last one wins. */
-const PREFIXES = ['desktop', { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform];
 const OTHER_PLATFORMS = ['android', 'ios', 'visionos'];
 
 /** Parses XML into a tree of { name, attributes, children }, without the parts for other platforms. */
@@ -29,7 +27,7 @@ function parseXml(text) {
 /** The attributes for this system: `windows:text` replaces `desktop:text`, which replaces `text`, in any order. */
 function selectAttributes(attributes) {
     const selected = {};
-    for (const prefix of [undefined, ...PREFIXES]) {
+    for (const prefix of [undefined, ...platforms]) {
         for (const [name, value] of Object.entries(attributes)) {
             const [property, platform] = name.split(':').reverse();
             if (prefix === platform) selected[property] = value;

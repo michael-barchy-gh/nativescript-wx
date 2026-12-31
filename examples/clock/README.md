@@ -15,6 +15,7 @@ clock does not drift and does not need an `Interval` that NativeScript may not e
 | `app/models/clock-model.ts` | The `Observable` time and its timer |
 | `app/pages/clock-page.xml` | The `ActionBar` and the time `Label` |
 | `app/app.css` | The window options and the look of the time |
+| `app/app.linux.css` | A smaller time on Linux, whose font is wider |
 
 ## Run
 

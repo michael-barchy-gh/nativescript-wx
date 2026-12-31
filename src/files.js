@@ -9,6 +9,9 @@ export const appFolder = path.dirname(realpathSync(process.argv[1] ?? '.'));
 /** Folder of the app in the home of the user: its settings and its downloads. */
 export const userFolder = path.join(os.homedir(), `.${path.basename(appFolder)}`);
 
+/** The names of this platform in the attributes and the style sheets: the last one wins. */
+export const platforms = ['desktop', { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform];
+
 const appRequire = createRequire(path.join(appFolder, 'app.js'));
 
 /** Path of a file of the app: `~/` is its folder. */
@@ -21,12 +24,10 @@ function find(name, extension) {
 
 const readText = (file) => readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
 
-/** Reads a style sheet, with the ones it imports. */
+/** Reads a style sheet, then those for this platform, such as `app.desktop.css` and `app.windows.css`, with the ones they import. */
 export function readCss(name) {
-    const base = resolveFile(name) + '.css';
-    const desktop = resolveFile(name) + '.desktop.css';
-    const files = [base, desktop].filter(existsSync);
-    return files.map(readCssFile).join('\n');
+    const files = ['', ...platforms.map((platform) => `.${platform}`)].map((suffix) => `${resolveFile(name)}${suffix}.css`);
+    return files.filter(existsSync).map(readCssFile).join('\n');
 }
 
 function readCssFile(file) {

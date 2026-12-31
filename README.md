@@ -70,8 +70,8 @@ A component which is not in this list gives an error when its page is loaded.
 
 ## Desktop variants
 
-- `page.desktop.css` is read after `page.css`, and `app.desktop.css` after `app.css`: its styles are added. Only the CSS
-  files have a desktop version
+- `app.desktop.css` is read after `app.css`, then `app.windows.css`, `app.macos.css` or `app.linux.css`: their styles are
+  added, and the last ones win. It is the same for the CSS of a page. The other files have no version for a platform
 - In XML, `desktop:text="..."` is for the desktop only, and `windows:text`, `macos:text` or `linux:text` for one system. The
   most precise one wins, in any order. The mobile versions ignore them
 - For a view which is only on the desktop, write `visibility="collapse" desktop:visibility="visible"`. There is no `<desktop>`

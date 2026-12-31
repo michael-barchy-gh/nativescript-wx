@@ -19,6 +19,7 @@ and forwards presses. The desktop and the mobile layouts differ:
 | `app/models/calculator-model.ts` | The arithmetic, the display and the copy feedback |
 | `app/app.css` | The window options and the general look |
 | `app/app.desktop.css` | The fixed desktop button size |
+| `app/app.macos.css` | Centres the backspace symbol on macOS |
 
 ## Run
 
