@@ -50,6 +50,7 @@ The same rules as wx-node:
 | `npm run build` in `examples/hello-world` | Builds the desktop version of the example |
 | `npm start` in `examples/hello-world` | Runs it |
 | The same in `examples/kitchen-sink` | The example with all the features |
+| `npm run screenshots` | Makes the pictures of the README again, for the current platform. Add names, such as `-- clock`, to only make these. Build the examples first, and do not type meanwhile: the windows take the focus. First run `npm install --no-save --ignore-scripts node-screenshots`: it is not in `package.json`, as it is only used here. macOS asks to allow screen recording |
 
 ## Structure
 
@@ -88,6 +89,7 @@ The same rules as wx-node:
 | `test/ui.test.js`, `test/components.test.js`, `test/view.test.js`, `test/style.test.js`, `test/effects.test.js`, `test/motion.test.js` | Tests in a window |
 | `examples/hello-world` | A NativeScript app, with its Rollup configuration |
 | `examples/kitchen-sink` | An app showing all the features: a page for each theme, listed in `app/demos.ts` |
+| `scripts/screenshot.js` | Opens each built example, and saves a picture of its window alone in `screenshots/windows`, `macos` or `linux` |
 
 ### Life of a view
 
