@@ -50,7 +50,7 @@ The same rules as wx-node:
 | `npm run build` in `examples/hello-world` | Builds the desktop version of the example |
 | `npm start` in `examples/hello-world` | Runs it |
 | The same in `examples/kitchen-sink` | The example with all the features |
-| `npm run screenshots` | Makes the pictures of the README again, for the current platform. Add names, such as `-- clock`, to only make these. Build the examples first, and do not type meanwhile: the windows take the focus. First run `npm install --no-save --ignore-scripts node-screenshots`: it is not in `package.json`, as it is only used here. macOS asks to allow screen recording |
+| `npm run screenshots` | Makes the pictures of the README again, for the current platform. Add names, such as `-- clock`, to only make these. Build the examples first, and do not type meanwhile: the windows take the focus. First run `npm install --no-save --ignore-scripts node-screenshots`: it is not in `package.json`, as it is only used here. macOS asks to allow screen recording. On Linux, the pictures have no title bar, and were made in an Ubuntu 22.04 container with Xvfb and `metacity` |
 
 ## Structure
 
@@ -139,7 +139,8 @@ The same rules as wx-node:
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Tests pass, the examples work |
-| Linux, macOS | Never tried |
+| Linux x64 | The examples open in an Ubuntu 22.04 container. 3 tests fail there: a disabled view keeps the press, a `Button` keeps its last background, and the width of a text with `letterSpacing` |
+| macOS | The examples open. The tests were not run |
 | iOS and Android builds of the examples | Never tried |
 
 Not done: `rotate`, the `pinch` and `rotation` gestures.

@@ -39,6 +39,6 @@ npm start
 
 ## Screenshots
 
-| Windows | macOS |
-| --- | --- |
-| <img src="../../screenshots/windows/hello-world.png" alt="hello-world on Windows" width="240"> | <img src="../../screenshots/macos/hello-world.png" alt="hello-world on macOS" width="240"> |
+| Windows | macOS | Linux |
+| --- | --- | --- |
+| <img src="../../screenshots/windows/hello-world.png" alt="hello-world on Windows" width="240"> | <img src="../../screenshots/macos/hello-world.png" alt="hello-world on macOS" width="240"> | <img src="../../screenshots/linux/hello-world.png" alt="hello-world on Linux" width="240"> |

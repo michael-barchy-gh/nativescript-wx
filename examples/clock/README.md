@@ -40,6 +40,6 @@ npm start
 
 ## Screenshots
 
-| Windows | macOS |
-| --- | --- |
-| <img src="../../screenshots/windows/clock.png" alt="clock on Windows" width="200"> | <img src="../../screenshots/macos/clock.png" alt="clock on macOS" width="200"> |
+| Windows | macOS | Linux |
+| --- | --- | --- |
+| <img src="../../screenshots/windows/clock.png" alt="clock on Windows" width="200"> | <img src="../../screenshots/macos/clock.png" alt="clock on macOS" width="200"> | <img src="../../screenshots/linux/clock.png" alt="clock on Linux" width="200"> |

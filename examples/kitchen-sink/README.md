@@ -42,6 +42,6 @@ npm start
 
 ## Screenshots
 
-| Windows | macOS |
-| --- | --- |
-| <img src="../../screenshots/windows/kitchen-sink.png" alt="kitchen-sink on Windows" width="240"> | <img src="../../screenshots/macos/kitchen-sink.png" alt="kitchen-sink on macOS" width="240"> |
+| Windows | macOS | Linux |
+| --- | --- | --- |
+| <img src="../../screenshots/windows/kitchen-sink.png" alt="kitchen-sink on Windows" width="240"> | <img src="../../screenshots/macos/kitchen-sink.png" alt="kitchen-sink on macOS" width="240"> | <img src="../../screenshots/linux/kitchen-sink.png" alt="kitchen-sink on Linux" width="240"> |

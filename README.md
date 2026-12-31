@@ -34,12 +34,12 @@ Node 22.17 or later is needed.
 Each example is a complete NativeScript app with its own Rollup configuration. Run it with `npm install`,
 `npm run build`, then `npm start`.
 
-| Example | What it shows | Windows | macOS |
-| --- | --- | --- | --- |
-| [hello-world](examples/hello-world) | A page with a binding, a `TextField` and `Button`, a `ListView` and navigation | <img src="screenshots/windows/hello-world.png" alt="hello-world on Windows" width="200"> | <img src="screenshots/macos/hello-world.png" alt="hello-world on macOS" width="200"> |
-| [clock](examples/clock) | A live clock with second-aligned timers, a hidden `ActionBar` on the desktop, and a small window | <img src="screenshots/windows/clock.png" alt="clock on Windows" width="160"> | <img src="screenshots/macos/clock.png" alt="clock on macOS" width="160"> |
-| [calculator](examples/calculator) | A keypad with a model, dynamic desktop/mobile sizing, rounded buttons and a copy feedback | <img src="screenshots/windows/calculator.png" alt="calculator on Windows" width="160"> | <img src="screenshots/macos/calculator.png" alt="calculator on macOS" width="160"> |
-| [kitchen-sink](examples/kitchen-sink) | Every feature, searchable, with a `RootLayout`, desktop-only views and lifecycle logs | <img src="screenshots/windows/kitchen-sink.png" alt="kitchen-sink on Windows" width="200"> | <img src="screenshots/macos/kitchen-sink.png" alt="kitchen-sink on macOS" width="200"> |
+| Example | What it shows | Windows | macOS | Linux |
+| --- | --- | --- | --- | --- |
+| [hello-world](examples/hello-world) | A page with a binding, a `TextField` and `Button`, a `ListView` and navigation | <img src="screenshots/windows/hello-world.png" alt="hello-world on Windows" width="200"> | <img src="screenshots/macos/hello-world.png" alt="hello-world on macOS" width="200"> | <img src="screenshots/linux/hello-world.png" alt="hello-world on Linux" width="200"> |
+| [clock](examples/clock) | A live clock with second-aligned timers, a hidden `ActionBar` on the desktop, and a small window | <img src="screenshots/windows/clock.png" alt="clock on Windows" width="160"> | <img src="screenshots/macos/clock.png" alt="clock on macOS" width="160"> | <img src="screenshots/linux/clock.png" alt="clock on Linux" width="160"> |
+| [calculator](examples/calculator) | A keypad with a model, dynamic desktop/mobile sizing, rounded buttons and a copy feedback | <img src="screenshots/windows/calculator.png" alt="calculator on Windows" width="160"> | <img src="screenshots/macos/calculator.png" alt="calculator on macOS" width="160"> | <img src="screenshots/linux/calculator.png" alt="calculator on Linux" width="160"> |
+| [kitchen-sink](examples/kitchen-sink) | Every feature, searchable, with a `RootLayout`, desktop-only views and lifecycle logs | <img src="screenshots/windows/kitchen-sink.png" alt="kitchen-sink on Windows" width="200"> | <img src="screenshots/macos/kitchen-sink.png" alt="kitchen-sink on macOS" width="200"> | <img src="screenshots/linux/kitchen-sink.png" alt="kitchen-sink on Linux" width="200"> |
 
 ## What is available
 

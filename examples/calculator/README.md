@@ -45,6 +45,6 @@ npm start
 
 ## Screenshots
 
-| Windows | macOS |
-| --- | --- |
-| <img src="../../screenshots/windows/calculator.png" alt="calculator on Windows" width="200"> | <img src="../../screenshots/macos/calculator.png" alt="calculator on macOS" width="200"> |
+| Windows | macOS | Linux |
+| --- | --- | --- |
+| <img src="../../screenshots/windows/calculator.png" alt="calculator on Windows" width="200"> | <img src="../../screenshots/macos/calculator.png" alt="calculator on macOS" width="200"> | <img src="../../screenshots/linux/calculator.png" alt="calculator on Linux" width="200"> |
