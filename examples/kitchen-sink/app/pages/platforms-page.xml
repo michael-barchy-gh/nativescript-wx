@@ -1,0 +1,11 @@
+<Page xmlns="http://schemas.nativescript.org/tns.xsd" class="page" navigatingTo="onNavigatingTo">
+    <ActionBar title="Platforms" />
+    <StackLayout class="content">
+        <Label class="note" text="A page can have parts for one platform." />
+        <Label id="only" class="card" text="Only on the desktop" visibility="collapse" desktop:visibility="visible" />
+        <android><Label class="card" text="Only on Android" /></android>
+        <ios><Label class="card" text="Only on iOS" /></ios>
+        <Label class="card" text="On a phone" desktop:text="On a desktop" />
+        <Label id="system" class="card" text="On a phone" windows:text="On Windows" macos:text="On macOS" linux:text="On Linux" />
+    </StackLayout>
+</Page>

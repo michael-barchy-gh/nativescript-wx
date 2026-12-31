@@ -59,7 +59,7 @@ The same rules as wx-node:
 | `src/index.js` | What replaces `@nativescript/core`. The elements of the XML files are looked up here |
 | `src/application.js` | The window of the app, and the open modal pages |
 | `src/files.js` | Reads the pages, styles and scripts in the folder of the built app |
-| `src/builder.js` | XML to views |
+| `src/builder.js` | XML to views, with the attributes for this system: `desktop:text`, `windows:text`… |
 | `src/binding.js` | `{{ }}` expressions, their converters, and the objects that they follow |
 | `src/trace.js` | Trace |
 | `src/css.js` | Style sheets: css-tree parses them, css-select finds the views. States, such as `:disabled`, are tested here |
@@ -127,7 +127,7 @@ The same rules as wx-node:
 | `Switch`, `Slider`, `Progress`, `ActivityIndicator` | wxCheckBox, wxSlider, wxGauge, wxActivityIndicator | |
 | `ListPicker`, `DatePicker`, `TimePicker` | wxListBox, wxDatePickerCtrl, wxTimePickerCtrl | |
 | `HtmlView`, `WebView` | wxHtmlWindow, wxWebView | |
-| `Placeholder` | The wxWindow made by the app | With the `wx` exported here: another copy of wx-node refuses our windows |
+| `Placeholder` | The wxWindow made by the app | Not in the examples: it needs code for one platform |
 | `ProxyViewContainer` | None | The layout above places its children: `layoutChildren` |
 | Gestures | `wxEVT_LEFT_DOWN`, `LEFT_UP`, `LEFT_DCLICK`, `MOTION`, `LEAVE_WINDOW`, `CaptureMouse()` | `wxEVT_BUTTON` for the `tap` of a `Button` |
 | Transitions | None, or a translucent wxFrame for `fade` | The pages move side by side: they must not overlap |
@@ -166,5 +166,7 @@ Not done: `rotate`, the `pinch` and `rotation` gestures.
 - An unknown constant, such as `wx.wxALIGN_CENTRE_HORIZONTAL`, is undefined: check its name in wx-node
 - wx-node has no class for the displays: `Screen` gives the size of the window
 - `SetBackgroundColour()` needs a colour: `View.nativeBackground` keeps the one of a native control, to give it back
+- `GetTextExtent()` of a wxWindow is wrong for the symbols missing in the font, such as ⌫: only a wxGraphicsContext knows their
+  size, while painting. See `correctSize()`
 - `wxST_NO_AUTORESIZE` keeps an old best size after `SetLabel()`
 - `wxSplitterWindow` ignores its gravity the first time it is resized: `SplitView` computes the width of its last column

@@ -15,7 +15,6 @@ one is a small page under `app/pages/`, listed in `app/demos.ts`.
 | `app/demos.ts` | The groups and the list of demos, and the search filter |
 | `app/pages/home-page.ts` / `.xml` | The `SearchBar` and the filtered `ListView` |
 | `app/pages/*.ts` / `.xml` | One page per demo |
-| `app/native-view.desktop.ts` | A desktop-only `Placeholder` view made with wx-node |
 | `app/components/popup.*` | A popup component used by the popups demo |
 
 ## Run
@@ -30,10 +29,8 @@ npm start
 
 ## Desktop variants
 
-- `app/native-view.desktop.ts` replaces `native-view.ts` for the desktop, thanks to the `moduleSuffixes` of the
-  Rollup TypeScript plugin. It returns a `wxCheckBox` made with `wx` from `nativescript-wx`.
-- `app/pages/native-page.xml` uses `desktop:text` to show text only on the desktop, and avoids `<desktop>` so the
-  mobile build does not look for an unknown module.
+- `app/pages/platforms-page.xml` has attributes for the desktop, such as `desktop:text`, and for one system, such as
+  `windows:text`. The mobile versions ignore them.
 - `app.css` centres the window with `--window-center: true`.
 
 ## Notes

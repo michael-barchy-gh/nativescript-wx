@@ -17,7 +17,6 @@ Then add a `rollup.config.mjs`, as in [examples/hello-world](examples/hello-worl
 - `alias` points `@nativescript/core` to `nativescript-wx`, which stays `external`
 - Each script of the app is an input, so that pages are found by their name
 - The XML, CSS and images are copied next to the scripts
-- `moduleSuffixes` of `typescript` makes the imports use the `.desktop.ts` files
 
 ```json
 "scripts": {
@@ -71,10 +70,14 @@ A component which is not in this list gives an error when its page is loaded.
 
 ## Desktop variants
 
-- `page.desktop.xml` and `page.desktop.css` are used instead of `page.xml` and `page.css`
-- In XML, `<desktop>` and `desktop:text="..."` are for the desktop only. Those for `android` and `ios` are ignored
-- `page.desktop.ts` is used instead of `page.ts` in the imports, thanks to `moduleSuffixes` in the Rollup configuration
-- `import { wx } from 'nativescript-wx'` gives wx-node to these files, for the wxWindow of a `Placeholder`
+- `page.desktop.css` is read after `page.css`, and `app.desktop.css` after `app.css`: its styles are added. Only the CSS
+  files have a desktop version
+- In XML, `desktop:text="..."` is for the desktop only, and `windows:text`, `macos:text` or `linux:text` for one system. The
+  most precise one wins, in any order. The mobile versions ignore them
+- For a view which is only on the desktop, write `visibility="collapse" desktop:visibility="visible"`. There is no `<desktop>`
+  element: NativeScript would look for a component with this name. `<android>` and `<ios>` are ignored here
+- In `app.css`, `Frame { --window-title-bar: hide; }` removes the title bar. The window is then dragged by its views, except
+  those with a `pan`, `swipe` or `touch` listener. `--window-draggable` sets it to `true` or `false`
 - `Application.windowOptions` gives the `title`, `width` and `height` of the window, before `Application.run()`
 
 `Application.windowOptions`, `isDesktop` and the `desktop` property of a view, its wxWindow, do not exist on mobile.

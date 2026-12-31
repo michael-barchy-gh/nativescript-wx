@@ -20,7 +20,7 @@ export function getEventNames(names) {
     return Object.keys(GestureTypes).filter((name) => names & GestureTypes[name] && Number.isNaN(Number(name))).join();
 }
 
-/** The press in progress: { view, start, point, time, isMoved, isLong, timer }. */
+/** The press in progress: { view, start, point, time, isMoved, isLong, timer, origin }. `origin` is where the window was, if it is dragged. */
 let press = null;
 
 let pendingTap = null;
@@ -74,6 +74,12 @@ function captureMouse({ capturesMouse, desktop }) {
     if (capturesMouse && !desktop.HasCapture()) desktop.CaptureMouse();
 }
 
+/** The position of the window, if a press on this view can drag it: the view must not use the moves of the mouse. */
+function getWindowOrigin(view) {
+    if (!Application.windowOptions.draggable || !view.capturesMouse || 0 < Application.modals.length) return null;
+    return ['pan', 'swipe', 'touch'].some((name) => findListener(view, name)) ? null : Application.desktop.GetPosition();
+}
+
 /** Ends the press, and returns it. */
 function endPress() {
     const ended = press;
@@ -103,7 +109,7 @@ function onDown(view, point) {
     if (!view.desktop) return;
     highlight(view);
     captureMouse(view);
-    const current = { view, start: point, point, time: performance.now(), isMoved: false, isLong: false };
+    const current = { view, start: point, point, time: performance.now(), isMoved: false, isLong: false, origin: getWindowOrigin(view) };
     press = current;
     if (findListener(view, 'longPress')) {
         current.timer = setTimeout(() => {
@@ -127,6 +133,8 @@ function onMove(point) {
     if (!wasMoved && MOVE_THRESHOLD > Math.hypot(delta.deltaX, delta.deltaY)) return;
     press.isMoved = true;
     clearTimeout(press.timer);
+    const { origin, start } = press;
+    if (origin) Application.desktop.SetPosition([origin.x + point.x - start.x, origin.y + point.y - start.y]);
     const state = wasMoved ? GestureStateTypes.changed : GestureStateTypes.began;
     sendGesture(press.view, 'pan', toArray(point), { ...delta, state });
 }

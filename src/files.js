@@ -15,8 +15,8 @@ const appRequire = createRequire(path.join(appFolder, 'app.js'));
 export const resolveFile = (name) => path.resolve(appFolder, name.replace(/^~\//, ''));
 
 function find(name, extension) {
-    const base = resolveFile(name);
-    return [`${base}.desktop${extension}`, `${base}${extension}`].find(existsSync);
+    const file = resolveFile(name) + extension;
+    return existsSync(file) ? file : null;
 }
 
 const readText = (file) => readFileSync(file, 'utf8').replace(/^\uFEFF/, '');

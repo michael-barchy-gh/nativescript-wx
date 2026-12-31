@@ -32,6 +32,22 @@ function createMeter(window, font) {
     };
 }
 
+/** Letters that every font has: the others may come from another font. */
+const COMMON = /^[\0-\u024f\u2010-\u2026]*$/;
+
+/**
+ * Corrects the size of a text while it is painted: a wxWindow measures a symbol, such as ⌫, with the wrong font.
+ * @returns true if the size was wrong: a new layout is needed
+ */
+export function correctSize(window, gc, font, text) {
+    if (COMMON.test(text)) return false;
+    const { width, height } = gc.GetTextExtent(text);
+    const known = createMeter(window, font)(text);
+    if (1 >= Math.abs(width - known.width) && 1 >= Math.abs(height - known.height)) return false;
+    Object.assign(known, { width: Math.ceil(width), height: Math.ceil(height) });
+    return true;
+}
+
 /** Measures a word. With a space between the letters, each of them is painted alone. */
 function createWord(window, span, text, spacing) {
     const font = getFont(span);

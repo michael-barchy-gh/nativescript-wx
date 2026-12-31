@@ -5,7 +5,7 @@ import { borderProperties } from './borders.js';
 import { hasImageBehind, paintBox } from './box.js';
 import { Span } from './formatted-text.js';
 import { defineProperties, toBoolean } from './property.js';
-import { flowText, transformText } from './text-flow.js';
+import { correctSize, flowText, transformText } from './text-flow.js';
 import { View } from './view.js';
 
 const ALIGNMENTS = { center: 'wxALIGN_CENTER_HORIZONTAL', right: 'wxALIGN_RIGHT' };
@@ -63,6 +63,7 @@ export class Label extends TextBase {
             const gc = paintBox(this, new wx.wxAutoBufferedPaintDC(panel));
             const [shadow] = parseShadows(this.textShadow);
             const [dx, dy] = shadow ? [this.toPixels(shadow.x), this.toPixels(shadow.y)] : [];
+            let isWrong = false;
             for (const { span, font, glyphs, x, y, width, height } of this.#words) {
                 if (span.backgroundColor && this !== span) {
                     gc.SetPen(null);
@@ -75,7 +76,9 @@ export class Label extends TextBase {
                 };
                 if (shadow) draw(withAlpha(shadow.color, this.opacity), x + dx, y + dy);
                 draw(this.fade(span.color ?? 'black'), x, y);
+                for (const { text } of glyphs) isWrong = correctSize(panel, gc, font, text) || isWrong;
             }
+            if (isWrong) this.requestLayout();
         });
         return panel;
     }

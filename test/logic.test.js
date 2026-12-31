@@ -38,7 +38,7 @@ test('XML gives views with bindings and listeners', () => {
             <Button id="bound" tap="{{ onAdd }}" />
             <Button id="named" tap="onTap" />
             <android><Label id="android" /></android>
-            <desktop><Label id="desktop" ios:text="no" desktop:text="yes" /></desktop>
+            <Label id="desktop" desktop:text="yes" ios:text="no" text="no" />
         </StackLayout>`,
         { onTap: () => taps.push('page') },
     );
@@ -52,7 +52,15 @@ test('XML gives views with bindings and listeners', () => {
     assert.equal(view.getViewById('desktop').text, 'yes');
 });
 
+test('An attribute can be for one system', () => {
+    const [system, other] = { win32: ['windows', 'macos'], darwin: ['macos', 'linux'], linux: ['linux', 'windows'] }[process.platform];
+    const view = Builder.parse(`<Label ${system}:text="system" ${other}:text="other" desktop:text="desktop" text="{{ all }}" ${other}:color="red" />`);
+    view.bindingContext = { all: 'all' };
+    assert.deepEqual([view.text, view.color], ['system', undefined]);
+});
+
 test('An unknown component is an error', () => {
+    assert.throws(() => Builder.parse('<StackLayout><desktop /></StackLayout>'), /<desktop>/);
     assert.throws(() => Builder.parse('<StackLayout><MapView /></StackLayout>'), /<MapView> has no desktop version/);
 });
 

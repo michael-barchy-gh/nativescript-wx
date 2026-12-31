@@ -63,42 +63,10 @@ class DesktopApplication extends Observable {
                     this.#window.SetPosition([x ?? position.x, y ?? position.y]);
                 }
             }
-            if (this.windowOptions.draggable) this.#makeDraggable();
             for (const eventName of [this.displayedEvent, this.foregroundEvent, this.resumeEvent]) this.notify({ eventName });
             return true;
         };
         app.MainLoop();
-    }
-
-    /** Makes the window draggable by clicking and dragging anywhere on it (useful without a title bar). */
-    #makeDraggable() {
-        const bind = (native) => {
-            let dragging = false;
-            let startX = 0;
-            let startY = 0;
-            native.Bind(wx.wxEVT_LEFT_DOWN, (event) => {
-                dragging = true;
-                [startX, startY] = event.GetPosition();
-                native.CaptureMouse();
-                event.Skip();
-            });
-            native.Bind(wx.wxEVT_LEFT_UP, (event) => {
-                dragging = false;
-                if (native.HasCapture()) native.ReleaseMouse();
-            });
-            native.Bind(wx.wxEVT_MOTION, (event) => {
-                if (!dragging) return;
-                const [x, y] = event.GetPosition();
-                const [cx, cy] = this.#window.GetPosition();
-                this.#window.Move(cx + (x - startX), cy + (y - startY));
-            });
-        };
-        bind(this.#window);
-        const walk = (view) => {
-            if (view.desktop) bind(view.desktop);
-            for (const child of view.children) walk(child);
-        };
-        walk(this.#rootView);
     }
 
     /** Reads `--window-*` CSS custom properties from the style sheet and applies them to `windowOptions`. */

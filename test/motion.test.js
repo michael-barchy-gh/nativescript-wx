@@ -245,3 +245,28 @@ test('animate() accepts lengths with units', async () => {
     assert.equal(label.desktop.GetSize().width, Math.round(label.toPixels(300)));
     assert.equal(label.desktop.GetPosition().x, 40);
 });
+
+test('A window without a title bar is dragged by its views', async (context) => {
+    const { windowOptions } = Application;
+    const window = Application.desktop;
+    const start = window.GetPosition();
+    context.after(() => {
+        Application.windowOptions = windowOptions;
+        window.SetPosition([start.x, start.y]);
+    });
+    const view = await show(box);
+    const mouse = createMouse(view.getViewById('box'));
+    const drag = () => {
+        window.SetPosition([100, 100]);
+        mouse.down(10, 10);
+        mouse.move(40, 30);
+        mouse.up(40, 30);
+        const { x, y } = window.GetPosition();
+        return [x - 100, y - 100].map((value) => Math.round(value / view.toPixels(1)));
+    };
+    assert.deepEqual(drag(), [0, 0]);
+    Application.windowOptions = { ...windowOptions, draggable: true };
+    assert.deepEqual(drag(), [30, 20]);
+    view.on('pan', () => {});
+    assert.deepEqual(drag(), [0, 0]);
+});

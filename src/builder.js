@@ -4,6 +4,8 @@ import { parseCss } from './css.js';
 import { readModule } from './files.js';
 import * as components from './index.js';
 
+/** The prefixes of the attributes read here: the last one wins. */
+const PREFIXES = ['desktop', { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform];
 const OTHER_PLATFORMS = ['android', 'ios', 'visionos'];
 
 /** Parses XML into a tree of { name, attributes, children }, without the parts for other platforms. */
@@ -16,9 +18,7 @@ function parseXml(text) {
     });
     parser.on('opentag', ({ name, attributes }) => {
         const node = { name, attributes, children: [] };
-        const parent = stack.at(-1);
-        if ('desktop' === name) node.children = parent.children;
-        else if (!OTHER_PLATFORMS.includes(name)) parent.children.push(node);
+        if (!OTHER_PLATFORMS.includes(name)) stack.at(-1).children.push(node);
         stack.push(node);
     });
     parser.on('closetag', () => stack.pop());
@@ -26,12 +26,19 @@ function parseXml(text) {
     return root.children[0];
 }
 
-function setAttribute(view, name, value, handlers) {
-    const [platform, platformName] = name.split(':');
-    if (platformName) {
-        if ('desktop' === platform) setAttribute(view, platformName, value, handlers);
-        return;
+/** The attributes for this system: `windows:text` replaces `desktop:text`, which replaces `text`, in any order. */
+function selectAttributes(attributes) {
+    const selected = {};
+    for (const prefix of [undefined, ...PREFIXES]) {
+        for (const [name, value] of Object.entries(attributes)) {
+            const [property, platform] = name.split(':').reverse();
+            if (prefix === platform) selected[property] = value;
+        }
     }
+    return selected;
+}
+
+function setAttribute(view, name, value, handlers) {
     const binding = parseBinding(value);
     if (binding) view.bindings.push(new Binding(view, name, binding));
     else if ('function' === typeof handlers[value] && !(name in view)) view.on(name, handlers[value]);
@@ -42,7 +49,7 @@ function build(node, handlers) {
     const Component = components[node.name];
     if (!Component) throw new Error(`<${node.name}> has no desktop version`);
     const view = new Component();
-    for (const [name, value] of Object.entries(node.attributes)) setAttribute(view, name, value, handlers);
+    for (const [name, value] of Object.entries(selectAttributes(node.attributes))) setAttribute(view, name, value, handlers);
     for (const child of node.children) {
         const [, property] = child.name.split('.');
         if ('itemTemplates' === property) {

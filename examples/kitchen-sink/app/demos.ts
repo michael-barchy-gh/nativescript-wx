@@ -15,7 +15,7 @@ const groups: Record<string, [page: string, title: string, text: string][]> = {
         ['pickers', 'Pickers', 'DatePicker, TimePicker, ListPicker'],
         ['images', 'Images', 'Image, ImageSource, URL, base64'],
         ['web', 'Web', 'WebView'],
-        ['native', 'Native view', 'Placeholder with a control of the platform'],
+        ['platforms', 'Platforms', 'Attributes for the desktop, or for one system'],
     ],
     Layouts: [
         ['layouts', 'Layouts', 'Stack, Grid, Wrap, Dock, Absolute, Flexbox'],

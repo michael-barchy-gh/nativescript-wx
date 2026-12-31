@@ -20,7 +20,7 @@ export default {
             },
         }),
         nodeResolve({ extensions: ['.ts', '.js'] }),
-        typescript({ outDir: output, compilerOptions: { moduleSuffixes: ['.desktop', ''] } }),
+        typescript({ outDir: output }),
         copy({ targets: [{ src: ['app/**/*', '!app/**/*.ts'], dest: output }], flatten: false, onlyFiles: true }),
     ],
 };

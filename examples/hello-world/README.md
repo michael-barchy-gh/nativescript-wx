@@ -29,8 +29,7 @@ npm start
 
 ## Desktop variants
 
-- `home-page.desktop.ts` / `home-page.desktop.xml` / `home-page.desktop.css` would replace the mobile files when they
-  exist. This example has none, so the same files run on both.
+- `home-page.desktop.css` would add styles for the desktop. This example has none, so the same files run on both.
 - The `Image` uses a base64 data URI, so no image file is needed.
 
 ## Notes

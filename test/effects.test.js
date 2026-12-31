@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { Application, Builder, Frame, Page } from '../src/index.js';
 import { parseCss } from '../src/css.js';
+import { correctSize } from '../src/ui/text-flow.js';
 import { getGradientColor, parseBackgroundImage, parseShadows } from '../src/ui/background.js';
 import { hasImageBehind } from '../src/ui/box.js';
 
@@ -108,4 +109,13 @@ test('Transitions between pages', async () => {
     assert.ok(0 < frame.currentPage.desktop.GetPosition().y);
     Application.resetRootView({ create: () => Builder.parse('<StackLayout />') });
     await wait(400);
+});
+
+test('The size of a symbol is the one which is painted', () => {
+    const window = { FromDIP: (value) => value, SetFont() {}, GetTextExtent: () => ({ width: 23, height: 35 }) };
+    const gc = { GetTextExtent: () => ({ width: 39.02, height: 39.9 }) };
+    const font = {};
+    assert.equal(correctSize(window, gc, font, 'AC é…'), false);
+    assert.equal(correctSize(window, gc, font, '⌫'), true);
+    assert.equal(correctSize(window, gc, font, '⌫'), false);
 });
