@@ -10,7 +10,8 @@
     "start": "node build/kitchen-sink/app.js"
   },
   "dependencies": {
-    "@nativescript/core": "~9.2.0"
+    "@nativescript/core": "~9.2.0",
+    "wx-node": "https://github.com/michael-barchy-gh/wx-node"
   },
   "devDependencies": {
     "@nativescript/preview-cli": "1.0.15",

@@ -21,6 +21,6 @@
     "css-tree": "^3.2.1",
     "open": "^11.0.4",
     "saxes": "^6.0.0",
-    "wx-node": "file:../wx-node"
+    "wx-node": "https://github.com/michael-barchy-gh/wx-node"
   }
 }
